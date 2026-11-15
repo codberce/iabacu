@@ -1,5 +1,31 @@
 [
   {
+    "id": "informatica-2027-model-mi-c-cpp",
+    "subject": "informatica",
+    "year": 2027,
+    "order": 17,
+    "profile": "Mate-Info (MI), C/C++",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Mate-Info (MI), C/C++",
+    "examPdfPath": "/exams/2027/informatica-2027-model-mi-c-cpp-subiect.pdf",
+    "baremPdfPath": "/exams/2027/informatica-2027-model-mi-c-cpp-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/informatica-2027-model-mi-c-cpp.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_Informatica_2027_sp_MI_C_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_informatica_2027_sp_MI_bar_model.pdf",
+    "sha256": {
+      "exam": "8348e3af458e7b3f2152686e78019ddc7d27472bf282f76531d05890c0ae8328",
+      "barem": "9cfab7744789cc3d575404525ce01e2c669cda84bc0fff91e5e25b8aecce3fde"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "informatica-2026-model-model-oficial",
     "subject": "informatica",
     "year": 2026,

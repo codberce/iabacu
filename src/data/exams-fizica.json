@@ -1,5 +1,31 @@
 [
   {
+    "id": "fizica-2027-model-teoretic-vocational",
+    "subject": "fizica",
+    "year": 2027,
+    "order": 14,
+    "profile": "F_fizica_teoretic_vocational",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · F_fizica_teoretic_vocational",
+    "examPdfPath": "/exams/2027/fizica-2027-model-teoretic-vocational-subiect.pdf",
+    "baremPdfPath": "/exams/2027/fizica-2027-model-teoretic-vocational-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/fizica-2027-model-teoretic-vocational.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Fizica_modele.zip#E_d_fizica_teoretic_vocational_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Fizica_modele.zip#E_d_fizica_teoretic_vocational_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "c35ee7dd97348f597d360c6a608e5f34b77af34d991f82eafb68157fe9597f84",
+      "barem": "2b37d232c605ad9cf77dac670c2e87be5d58ca4a64800d5c28d4029103c8e95c"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "fizica-2026-model",
     "subject": "fizica",
     "year": 2026,

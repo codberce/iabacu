@@ -33,6 +33,7 @@
     "import:fizica": "node scripts/import-fizica-exams.mjs",
     "import:informatica": "node scripts/import-informatica-exams.mjs",
     "import:evaluare-nationala": "node scripts/import-evaluare-nationala-exams.mjs",
+    "import:2027-models": "node scripts/import-2027-models.mjs",
     "import:2026-finals": "node scripts/import-2026-final-subject-exams.mjs",
     "classify:legacy-variants": "node scripts/classify-legacy-variants.mjs",
     "import:olympiad": "node scripts/import-olympiad.mjs && node scripts/build-olympiad-index.mjs",

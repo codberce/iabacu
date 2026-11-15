@@ -1,5 +1,31 @@
 [
   {
+    "id": "logica-2027-model-general",
+    "subject": "logica",
+    "year": 2027,
+    "order": 23,
+    "profile": "General",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · General",
+    "examPdfPath": "/exams/2027/logica-2027-model-general-subiect.pdf",
+    "baremPdfPath": "/exams/2027/logica-2027-model-general-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/logica-2027-model-general.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Socio_umane_modele.zip#E_d_logica_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Socio_umane_modele.zip#E_d_logica_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "d58fb34dbd023f9bb47a3c58c0b4f9c70ce2009a701a7846688df3c9e299b54f",
+      "barem": "b19023dc668ec97da3b572111ac0b268f316a3e8c56b434cc62becb7a4604fab"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-logica-144",
     "subject": "logica",
     "year": 2013,

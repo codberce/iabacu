@@ -1,5 +1,31 @@
 [
   {
+    "id": "matematica-2027-model-mate-info",
+    "subject": "matematica",
+    "year": 2027,
+    "order": 5,
+    "profile": "M_mate-info",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · M_mate-info",
+    "examPdfPath": "/exams/2027/matematica-2027-model-mate-info-subiect.pdf",
+    "baremPdfPath": "/exams/2027/matematica-2027-model-mate-info-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/matematica-2027-model-mate-info.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_mate-info_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_mate-info_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "65dc13a10b7f7cddc434ab02869457a187aacd2677c1152cd1e8d55dd6fb9fdf",
+      "barem": "bb4f8ea0b2ea1e1d743278b935eafd0244a1119e21a9986bfe6089c80cbdaf92"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "bac-2026-model-model-oficial",
     "year": 2026,
     "order": 0,

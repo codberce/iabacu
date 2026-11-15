@@ -1,9 +1,9 @@
 import type { Exam } from "@/lib/schemas";
 
-// Canonical choices follow the variants published in the Ministry's 2026
+// Canonical choices follow the variants published in the Ministry's 2027
 // official model packages. Historical names are mapped onto these choices.
 export const subjectVariants: Partial<Record<Exam["subject"], readonly string[]>> = {
-  romana: ["Real-Tehnologic", "Uman-Pedagogic"],
+  romana: ["Real-Tehnologic", "Uman-Pedagogic", "Minoritatea maghiară · Tehnologic", "Minoritatea maghiară · Real", "Minoritatea maghiară · Uman-Pedagogic"],
   matematica: ["Mate-Info", "Științele Naturii", "Tehnologic", "Pedagogic"],
   biologie: ["Anatomie și Fiziologie", "Vegetală și Animală"],
   chimie: ["Anorganică", "Organică"],
@@ -18,6 +18,9 @@ export const subjectVariants: Partial<Record<Exam["subject"], readonly string[]>
 
 const profileMappings: Partial<Record<Exam["subject"], Record<string, readonly string[]>>> = {
   romana: {
+    "Minoritatea maghiară · Tehnologic": ["Minoritatea maghiară · Tehnologic"],
+    "Minoritatea maghiară · Real": ["Minoritatea maghiară · Real"],
+    "Minoritatea maghiară · Uman-Pedagogic": ["Minoritatea maghiară · Uman-Pedagogic"],
     "Real-Tehnologic": ["Real-Tehnologic"],
     "real-tehnologic": ["Real-Tehnologic"],
     "Uman-Pedagogic": ["Uman-Pedagogic"],

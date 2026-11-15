@@ -1,5 +1,57 @@
 [
   {
+    "id": "chimie-2027-model-organica",
+    "subject": "chimie",
+    "year": 2027,
+    "order": 13,
+    "profile": "Organică",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Organică",
+    "examPdfPath": "/exams/2027/chimie-2027-model-organica-subiect.pdf",
+    "baremPdfPath": "/exams/2027/chimie-2027-model-organica-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/chimie-2027-model-organica.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Chimie_modele.zip#E_d_chimie_organica_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Chimie_modele.zip#E_d_chimie_organica_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "b199edfb9933c589a71448af1dcac9d4c8b976a5a25779c4c2e378a1dcfc4e71",
+      "barem": "a9ebb127591179f86e783f9ed1bbb510a31cc4a366979e245da7e4056b199c88"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "chimie-2027-model-anorganica",
+    "subject": "chimie",
+    "year": 2027,
+    "order": 12,
+    "profile": "Anorganică",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Anorganică",
+    "examPdfPath": "/exams/2027/chimie-2027-model-anorganica-subiect.pdf",
+    "baremPdfPath": "/exams/2027/chimie-2027-model-anorganica-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/chimie-2027-model-anorganica.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Chimie_modele.zip#E_d_chimie_anorganica_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Chimie_modele.zip#E_d_chimie_anorganica_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "5b73ebdeb74c69ebf6765cb7687ddfc09007cc53a6967792a44cde9132a3ca44",
+      "barem": "85b7dbb31b0a676f5b4ae51d0d5601bcc34e48d2e8d2efb407c5d5327aadd29d"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-chimie-516",
     "subject": "chimie",
     "year": 2018,

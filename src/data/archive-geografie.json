@@ -1,5 +1,31 @@
 [
   {
+    "id": "geografie-2027-model-general",
+    "subject": "geografie",
+    "year": 2027,
+    "order": 16,
+    "profile": "General",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · General",
+    "examPdfPath": "/exams/2027/geografie-2027-model-general-subiect.pdf",
+    "baremPdfPath": "/exams/2027/geografie-2027-model-general-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/geografie-2027-model-general.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Geografie_model.zip#E_d_geografie_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Geografie_model.zip#E_d_geografie_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "4e271b8d18d1353edaba78ac40fa20a462e7fe908b1c0d9eb7346199809a2da8",
+      "barem": "8a74c142feeae7452d036dadeb0b1fcc47177cab40efadb5cd40dc1e8c9a40ae"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-geografie-119",
     "subject": "geografie",
     "year": 2012,

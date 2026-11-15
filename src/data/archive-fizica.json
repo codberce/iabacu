@@ -1,5 +1,31 @@
 [
   {
+    "id": "fizica-2027-model-tehnologic",
+    "subject": "fizica",
+    "year": 2027,
+    "order": 15,
+    "profile": "Tehnologic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Tehnologic",
+    "examPdfPath": "/exams/2027/fizica-2027-model-tehnologic-subiect.pdf",
+    "baremPdfPath": "/exams/2027/fizica-2027-model-tehnologic-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/fizica-2027-model-tehnologic.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Fizica_modele.zip#E_d_fizica_tehnologic_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Fizica_modele.zip#E_d_fizica_tehnologic_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "3e7101b49e1f63b08a14d4603e4d0b6a901e2662f6f087b29bae94986549f8bc",
+      "barem": "7997a33aa22e712667894fd9898c420ef2cc3d7fc36b2ffaef66b249ef841269"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-fizica-47",
     "subject": "fizica",
     "year": 2012,

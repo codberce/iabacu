@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { subjects as subjectCards } from "@/components/subject-picker";
+import { Bac2027Resources } from "@/components/bac-2027-resources";
 import { bacExams, bacYears } from "@/lib/exams";
 import {
   absoluteUrl,
@@ -107,6 +108,7 @@ export default async function BacYearPage({ params }: BacYearPageProps) {
               ))}
             </div>
           </section>
+          {year === 2027 && <Bac2027Resources />}
         </div>
       </main>
     </>

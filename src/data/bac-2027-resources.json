@@ -1,0 +1,152 @@
+{
+  "motherTongue": [
+    {
+      "title": "Croată",
+      "examPdfPath": "/exams/2027/E_b_croata_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_croata_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "8a57d691bde273bf8e1dbc83f5b9d7e074e252bf7b7fd43b88b20930369212a0",
+        "barem": "c0969c9d9fdc997496709fdc931b5bdadf3a4f4a2f92ff3e00534ce5e476ab2a"
+      }
+    },
+    {
+      "title": "Germană",
+      "examPdfPath": "/exams/2027/E_b_germana_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_germana_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "b5dc5221fcc3349022fae4e51d123c8a97f57a1a2fc7ed260dbfdf833e620bdf",
+        "barem": "63706308ba8bc4a9a49a26936a5ff058c05d6bd3aca016a7098654198a432a11"
+      }
+    },
+    {
+      "title": "Italiană",
+      "examPdfPath": "/exams/2027/E_b_italiana_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_italiana_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "3f84a5556e3484c07537aab389d85bc68fdede0b16a3dcf433a000811910d551",
+        "barem": "6235ce058973307e33426ae95502b5077b5dd56a5005ba0017f6ce75f4b6c467"
+      }
+    },
+    {
+      "title": "Maghiară · Real-Tehnologic",
+      "examPdfPath": "/exams/2027/E_b_maghiara_materna_real_tehn_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_maghiara_materna_real_tehn_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "adf5ccf9d434b5a6aa734d83dcd574391961eedb0f92ffff1cef79d0efba5231",
+        "barem": "d54fef4d6719f4ee76ef5c5c5c7bec3b9f1f2b1a78e072548cd9cd3d87a3df4f"
+      }
+    },
+    {
+      "title": "Maghiară · Uman-Pedagogic",
+      "examPdfPath": "/exams/2027/E_b_maghiara_materna_uman_ped_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_maghiara_materna_uman_ped_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "fc630735bea66c552664b0714a5f75167434b747bbbbec7cc382a605308cf2b0",
+        "barem": "a498002df99716b54414187d4329ad67b34ca9ce6738c4109062c4615f10ca13"
+      }
+    },
+    {
+      "title": "Sârbă",
+      "examPdfPath": "/exams/2027/E_b_sarba_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_sarba_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "3cbaed8055a7898172d631bf69cf0157f839a8a839b78652e90422c7bd7b635b",
+        "barem": "7a786527610736f2039376280e5fc36849d25dc6fe233642564c2b9ba8d0c0d9"
+      }
+    },
+    {
+      "title": "Slovacă",
+      "examPdfPath": "/exams/2027/E_b_slovaca_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_slovaca_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "ace51a742dd8300e06fcb811c6ae49d950d1719f84072b1052850a4d94bdadf9",
+        "barem": "7f8aabdbeb7d64cf2a400bf6de8bb8ae1efc85f9d9bfbf529b95e9ded3e00f6f"
+      }
+    },
+    {
+      "title": "Turcă",
+      "examPdfPath": "/exams/2027/E_b_turca_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_turca_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "285de3dcd366d6fbf9bda6b96d649c9c9821b0e3469991a531bb7ec712825fce",
+        "barem": "2483895bdf108c3a10448d883db9feab8e94298614b7051e84f31c5d74699de0"
+      }
+    },
+    {
+      "title": "Ucraineană",
+      "examPdfPath": "/exams/2027/E_b_ucraineana_materna_2027-subiect.pdf",
+      "baremPdfPath": "/exams/2027/E_b_ucraineana_materna_2027-barem.pdf",
+      "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_b_Limbi_materne_modele.zip",
+      "sha256": {
+        "exam": "7b0c375e96d05b0f18658cfff7c33fa92eaaac4e852705210d2ec6e0ee3df50e",
+        "barem": "45268fe891d6f5669092324a7a8bfb66939d4cd2d27522a8a71f1f33cb76f9bf"
+      }
+    }
+  ],
+  "competencies": [
+    {
+      "title": "A Competențe lingvistice limba română",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_A_Limba_romana_oral_model.zip"
+    },
+    {
+      "title": "B Competențe lingvistice limba maternă",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_B_Limba_materna_oral_model.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba chineză modernă",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_competente_lingvistice_model_limba_chineza.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba ebraică modernă",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_ebraica.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba engleză",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_engleza.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba franceză",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_franceza.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba germană modernă",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_germana_moderna.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba italiană",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_italiana.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba japoneză",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_japoneza.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba portugheză",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_portugheza.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba rusă modernă",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_rusa.zip"
+    },
+    {
+      "title": "C Competențe lingvistice limba spaniolă",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_C_Competente_lingvistice_model_limba_spaniola.zip"
+    },
+    {
+      "title": "D Competențe digitale",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_2027_D_Competente_digitale_model.zip"
+    },
+    {
+      "title": "Bacalaureat Școli speciale de limbă germană",
+      "url": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/certificarecompetente/Bac_GE-RO_2027_modele.zip"
+    }
+  ]
+}

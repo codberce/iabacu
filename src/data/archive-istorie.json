@@ -1,5 +1,31 @@
 [
   {
+    "id": "istorie-2027-model-general",
+    "subject": "istorie",
+    "year": 2027,
+    "order": 9,
+    "profile": "General",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · General",
+    "examPdfPath": "/exams/2027/istorie-2027-model-general-subiect.pdf",
+    "baremPdfPath": "/exams/2027/istorie-2027-model-general-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/istorie-2027-model-general.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Istorie_model.zip#E_c_istorie_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Istorie_model.zip#E_c_istorie_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "20d539eb3372ee0787063460c45e34c3055aa0e8d2ac58a04777d497d7a2dd7e",
+      "barem": "ab553157e1dd7b9441f04e90213156795a93b958816f425951bd60d92ef9f594"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-istorie-797",
     "subject": "istorie",
     "year": 2012,

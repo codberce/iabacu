@@ -1,5 +1,31 @@
 [
   {
+    "id": "economie-2027-model-general",
+    "subject": "economie",
+    "year": 2027,
+    "order": 21,
+    "profile": "General",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · General",
+    "examPdfPath": "/exams/2027/economie-2027-model-general-subiect.pdf",
+    "baremPdfPath": "/exams/2027/economie-2027-model-general-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/economie-2027-model-general.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Socio_umane_modele.zip#E_d_economie_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Socio_umane_modele.zip#E_d_economie_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "483cb8e1c4089bb6df4d7c41fe27b2d796a987ae5757b4e393a4c2262027afb6",
+      "barem": "6576cfb090462096548722459495541cff20b566458f37882756730e2228e91d"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-economie-608",
     "subject": "economie",
     "year": 2018,

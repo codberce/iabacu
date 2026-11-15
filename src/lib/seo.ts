@@ -12,8 +12,8 @@ function configuredSiteUrl() {
 
 export const siteUrl = configuredSiteUrl();
 export const siteName = "iabacu";
-export const currentBacYear = 2026;
-export const siteContentUpdatedAt = "2026-07-22";
+export const currentBacYear = 2027;
+export const siteContentUpdatedAt = "2026-11-15";
 export const defaultTitle = "iabacu – Subiecte și bareme de bacalaureat";
 export const defaultDescription =
   "iabacu este arhiva de subiecte și bareme de bacalaureat, organizate simplu pe materii și ani. Lucrează direct pe PDF și verifică-ți rezolvarea.";

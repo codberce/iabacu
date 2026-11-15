@@ -1,5 +1,83 @@
 [
   {
+    "id": "matematica-2027-model-pedagogic",
+    "subject": "matematica",
+    "year": 2027,
+    "order": 8,
+    "profile": "Pedagogic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Pedagogic",
+    "examPdfPath": "/exams/2027/matematica-2027-model-pedagogic-subiect.pdf",
+    "baremPdfPath": "/exams/2027/matematica-2027-model-pedagogic-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/matematica-2027-model-pedagogic.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_pedagogic_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_pedagogic_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "9d3073a30c1d2ec177c1bd29c0821f9e8364185d61f8a8cd5b8a04099b0ac350",
+      "barem": "9b5cf8bee0643063202085d98c664b27dae39da0bc539c63f0a2baa0f60e19de"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "matematica-2027-model-tehnologic",
+    "subject": "matematica",
+    "year": 2027,
+    "order": 7,
+    "profile": "Tehnologic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Tehnologic",
+    "examPdfPath": "/exams/2027/matematica-2027-model-tehnologic-subiect.pdf",
+    "baremPdfPath": "/exams/2027/matematica-2027-model-tehnologic-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/matematica-2027-model-tehnologic.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_tehnologic_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_tehnologic_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "fde98a4f7f0e13e107b92a63ddc1ee1603fb3870c64d689901f21f45e55625ce",
+      "barem": "d03280072b09cbfca65162dcb83d420a0d4514c084a7b56ff6492956902417e3"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "matematica-2027-model-stiintele-naturii",
+    "subject": "matematica",
+    "year": 2027,
+    "order": 6,
+    "profile": "Științele Naturii",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Științele Naturii",
+    "examPdfPath": "/exams/2027/matematica-2027-model-stiintele-naturii-subiect.pdf",
+    "baremPdfPath": "/exams/2027/matematica-2027-model-stiintele-naturii-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/matematica-2027-model-stiintele-naturii.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_st-nat_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_c_Matematica_modele.zip#E_c_matematica_M_st-nat_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "a550fbe10195d2feceff3d1b8addfb37b38ed67413e353a7c48c03c8172b1c6f",
+      "barem": "698576d4c7cca6c36658c5618da27928c8495e75730b15d2037b0d2cfdc1d0f9"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-matematica-920",
     "subject": "matematica",
     "year": 2010,

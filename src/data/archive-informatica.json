@@ -1,5 +1,83 @@
 [
   {
+    "id": "informatica-2027-model-sn-pascal",
+    "subject": "informatica",
+    "year": 2027,
+    "order": 20,
+    "profile": "Științele Naturii (SN), Pascal",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Științele Naturii (SN), Pascal",
+    "examPdfPath": "/exams/2027/informatica-2027-model-sn-pascal-subiect.pdf",
+    "baremPdfPath": "/exams/2027/informatica-2027-model-sn-pascal-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/informatica-2027-model-sn-pascal.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_Informatica_2027_sp_SN_Pascal_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_informatica_2027_sp_SN_bar_model.pdf",
+    "sha256": {
+      "exam": "007b2a50eb32ef0c30c85b86a3c6b25c9ff34c5fc0d15c18b7953b1f0e8b8544",
+      "barem": "556a7fdffab86a58b6a8dab5c49e405d829f3630f44642c9d0a72dee5b4963b7"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "informatica-2027-model-sn-c-cpp",
+    "subject": "informatica",
+    "year": 2027,
+    "order": 19,
+    "profile": "Științele Naturii (SN), C/C++",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Științele Naturii (SN), C/C++",
+    "examPdfPath": "/exams/2027/informatica-2027-model-sn-c-cpp-subiect.pdf",
+    "baremPdfPath": "/exams/2027/informatica-2027-model-sn-c-cpp-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/informatica-2027-model-sn-c-cpp.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_Informatica_2027_sp_SN_C_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_informatica_2027_sp_SN_bar_model.pdf",
+    "sha256": {
+      "exam": "f5a2d4475334b68b7692b1f25f08bafe150deb2a253816c6066e68cf05c62012",
+      "barem": "556a7fdffab86a58b6a8dab5c49e405d829f3630f44642c9d0a72dee5b4963b7"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "informatica-2027-model-mi-pascal",
+    "subject": "informatica",
+    "year": 2027,
+    "order": 18,
+    "profile": "Mate-Info (MI), Pascal",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Mate-Info (MI), Pascal",
+    "examPdfPath": "/exams/2027/informatica-2027-model-mi-pascal-subiect.pdf",
+    "baremPdfPath": "/exams/2027/informatica-2027-model-mi-pascal-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/informatica-2027-model-mi-pascal.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_Informatica_2027_sp_MI_Pascal_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Informatica_modele.zip#E_d_informatica_2027_sp_MI_bar_model.pdf",
+    "sha256": {
+      "exam": "13344f35cd8d83362845c53de6a43d6bb4cc865bd27d84eb9af9651dd33d4fa9",
+      "barem": "9cfab7744789cc3d575404525ce01e2c669cda84bc0fff91e5e25b8aecce3fde"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-informatica-432",
     "subject": "informatica",
     "year": 2010,

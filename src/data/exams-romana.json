@@ -1,5 +1,31 @@
 [
   {
+    "id": "romana-2027-model-real-tehnologic",
+    "subject": "romana",
+    "year": 2027,
+    "order": 0,
+    "profile": "Real-Tehnologic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Real-Tehnologic",
+    "examPdfPath": "/exams/2027/romana-2027-model-real-tehnologic-subiect.pdf",
+    "baremPdfPath": "/exams/2027/romana-2027-model-real-tehnologic-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/romana-2027-model-real-tehnologic.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana_modele.zip#E_a_romana_real_tehn_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana_modele.zip#E_a_romana_real_tehn_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "06873b704cfba64ef8a193326affcf167f68797e08de5b228f077e93132fa592",
+      "barem": "5b022cadbdb394157abad9fb8e6d4016ed7770a1a3bd2d160961f436c6050af3"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "romana-2026-model-model-oficial",
     "year": 2026,
     "order": 0,

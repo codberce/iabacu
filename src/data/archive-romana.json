@@ -1,5 +1,109 @@
 [
   {
+    "id": "romana-2027-model-minoritatea-maghiara-teoretic-umanist",
+    "subject": "romana",
+    "year": 2027,
+    "order": 4,
+    "profile": "Minoritatea maghiară · Uman-Pedagogic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Minoritatea maghiară · Uman-Pedagogic",
+    "examPdfPath": "/exams/2027/romana-2027-model-minoritatea-maghiara-teoretic-umanist-subiect.pdf",
+    "baremPdfPath": "/exams/2027/romana-2027-model-minoritatea-maghiara-teoretic-umanist-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/romana-2027-model-minoritatea-maghiara-teoretic-umanist.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana__pt_minoritatea_maghiara_modele.zip#E_a_romana_pentru_minoritatea_maghiara_var_model_teoretic_umanist_2027.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana__pt_minoritatea_maghiara_modele.zip#E_a_romana_pentru_minoritatea_maghiara_bar_model_teoretic_umanist_2027.pdf",
+    "sha256": {
+      "exam": "acc7d55325b0f6e05ccee16573e86c8fb0e40742185347764c71cda7f9f3f0d8",
+      "barem": "5d737a52aaddef5610d713c6720537e4466550f28eff5b0240d6b9850db9bbe8"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "romana-2027-model-minoritatea-maghiara-teoretic-real",
+    "subject": "romana",
+    "year": 2027,
+    "order": 3,
+    "profile": "Minoritatea maghiară · Real",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Minoritatea maghiară · Real",
+    "examPdfPath": "/exams/2027/romana-2027-model-minoritatea-maghiara-teoretic-real-subiect.pdf",
+    "baremPdfPath": "/exams/2027/romana-2027-model-minoritatea-maghiara-teoretic-real-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/romana-2027-model-minoritatea-maghiara-teoretic-real.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana__pt_minoritatea_maghiara_modele.zip#E_a_romana_pentru_minoritatea_maghiara_var_model_teoretic_real_2027.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana__pt_minoritatea_maghiara_modele.zip#E_a_romana_pentru_minoritatea_maghiara_bar_model_teoretic_real_2027.pdf",
+    "sha256": {
+      "exam": "31a337ca6f961d54500509603066337fc1c939cd676856d7fbaa59abaddfa65d",
+      "barem": "1a0c7b12b031dca51252ac62781bac76a7b0e9b5ba3e03f955a5be1f6b406e87"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "romana-2027-model-minoritatea-maghiara-tehnologic",
+    "subject": "romana",
+    "year": 2027,
+    "order": 2,
+    "profile": "Minoritatea maghiară · Tehnologic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Minoritatea maghiară · Tehnologic",
+    "examPdfPath": "/exams/2027/romana-2027-model-minoritatea-maghiara-tehnologic-subiect.pdf",
+    "baremPdfPath": "/exams/2027/romana-2027-model-minoritatea-maghiara-tehnologic-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/romana-2027-model-minoritatea-maghiara-tehnologic.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana__pt_minoritatea_maghiara_modele.zip#E_a_romana_pentru_minoritatea_maghiara_var_model_tehnologic_2027.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana__pt_minoritatea_maghiara_modele.zip#E_a_romana_pentru_minoritatea_maghiara_bar_model_tehnologic_2027.pdf",
+    "sha256": {
+      "exam": "dfd8cbeff93090e1ed62e1bf00c718310a090f0fd3fb6ff70caaec8ca94a001e",
+      "barem": "8816da877338ddb2f3256058c78a7db0b63aa712b9c5e75cd8cd30696762af5f"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "romana-2027-model-uman-pedagogic",
+    "subject": "romana",
+    "year": 2027,
+    "order": 1,
+    "profile": "Uman-Pedagogic",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Uman-Pedagogic",
+    "examPdfPath": "/exams/2027/romana-2027-model-uman-pedagogic-subiect.pdf",
+    "baremPdfPath": "/exams/2027/romana-2027-model-uman-pedagogic-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/romana-2027-model-uman-pedagogic.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana_modele.zip#E_a_romana_uman_ped_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_a_Limba_si_literatura_romana_modele.zip#E_a_romana_uman_ped_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "570b570b3d874b65953548ba8e8d0847bf1796b04e01f6906cdf7742f5c2e6bc",
+      "barem": "d52cfc2c83fa12b0158778a0fff9a5f64779030e739bdd2536a48facb33a4d02"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-romana-303",
     "subject": "romana",
     "year": 2014,

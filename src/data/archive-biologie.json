@@ -1,5 +1,57 @@
 [
   {
+    "id": "biologie-2027-model-vegetala-animala",
+    "subject": "biologie",
+    "year": 2027,
+    "order": 11,
+    "profile": "Vegetală și Animală",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Vegetală și Animală",
+    "examPdfPath": "/exams/2027/biologie-2027-model-vegetala-animala-subiect.pdf",
+    "baremPdfPath": "/exams/2027/biologie-2027-model-vegetala-animala-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/biologie-2027-model-vegetala-animala.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Anatomie_Biologie_modele.zip#E_d_bio_veg_anim_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Anatomie_Biologie_modele.zip#E_d_bio_veg_anim_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "9dc1a2afa93e6e89c771ea038757159f1d2724037f22fa8b6cde1b93ca962778",
+      "barem": "bbed26f3905e689f569ee5ba694c7b5de517c1c66fdf6ae5aee5853c03248e29"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
+    "id": "biologie-2027-model-anatomie-fiziologie",
+    "subject": "biologie",
+    "year": 2027,
+    "order": 10,
+    "profile": "Anatomie și Fiziologie",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · Anatomie și Fiziologie",
+    "examPdfPath": "/exams/2027/biologie-2027-model-anatomie-fiziologie-subiect.pdf",
+    "baremPdfPath": "/exams/2027/biologie-2027-model-anatomie-fiziologie-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/biologie-2027-model-anatomie-fiziologie.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Anatomie_Biologie_modele.zip#E_d_anat_fiz_gen_ec_um_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Anatomie_Biologie_modele.zip#E_d_anat_fiz_gen_ec_um_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "95379d1f8c9a53a0c1df20feea2e673a62a13570e1c4d77a2c3fd8302a6516aa",
+      "barem": "879e2d8defc2d90a7c8aa8b9605623bbb712149cee37270ab08b27e84e1021f8"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-biologie-41",
     "subject": "biologie",
     "year": 2015,

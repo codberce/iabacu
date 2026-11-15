@@ -1,5 +1,31 @@
 [
   {
+    "id": "sociologie-2027-model-general",
+    "subject": "sociologie",
+    "year": 2027,
+    "order": 25,
+    "profile": "General",
+    "language": "LRO",
+    "sessionType": "model",
+    "sessionLabel": "Model oficial",
+    "dateLabel": "1 noiembrie 2026",
+    "title": "Model oficial 2027 · General",
+    "examPdfPath": "/exams/2027/sociologie-2027-model-general-subiect.pdf",
+    "baremPdfPath": "/exams/2027/sociologie-2027-model-general-barem.pdf",
+    "contextPath": "src/data/exam-text/official-2027/sociologie-2027-model-general.json",
+    "sourceKind": "ministry",
+    "sourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Socio_umane_modele.zip#E_d_sociologie_2027_var_model.pdf",
+    "baremSourceUrl": "https://subiecte.edu.ro/2027/bacalaureat/modeledesubiecte/probescrise/Bac_2027_E_d_Socio_umane_modele.zip#E_d_sociologie_2027_bar_model.pdf",
+    "sha256": {
+      "exam": "6ab267628dca1da59bf3df4587fea2581171f799c904acb544f3f742a2b199e9",
+      "barem": "1097ed4815c4e559ecec19d53fd4a884d249219463067b35f07e3ffff7a2a2c4"
+    },
+    "verification": {
+      "subject": "official-source",
+      "barem": "official-source"
+    }
+  },
+  {
     "id": "archive-sociologie-496",
     "subject": "sociologie",
     "year": 2018,
