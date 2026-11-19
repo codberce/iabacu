@@ -115,10 +115,6 @@ for (const [group, subject, profiles] of groups) {
     console.log(`Imported ${id}`);
   }
 }
-const routeIdsPath = path.join(root, "src/data/exam-route-ids.json");
-const routeIds = new Set(JSON.parse(await readFile(routeIdsPath, "utf8")));
-for (const records of manifests.values()) for (const record of records) routeIds.add(record.id);
-await writeFile(routeIdsPath, `${JSON.stringify([...routeIds].toSorted(), null, 2)}\n`);
 for (const [file, records] of manifests) await writeFile(path.join(root, file), `${JSON.stringify(records, null, 2)}\n`);
 
 const nativeZipName = "Bac_2027_E_b_Limbi_materne_modele.zip";

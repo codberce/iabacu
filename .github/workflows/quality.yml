@@ -42,6 +42,16 @@ jobs:
             internal-links.json
       - run: pnpm local:prepare
       - run: pnpm local:prepare
+      - name: Check public routes on the production build
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3187 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..10}; do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:3187/; then break; fi
+            sleep 1
+          done
+          node scripts/check-public-routes.mjs http://127.0.0.1:3187
 
   launchers:
     name: Launcher (${{ matrix.os }})

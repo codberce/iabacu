@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { examQueryRedirect } from "@/lib/return-path";
-import { isKnownExamRoute } from "@/lib/exam-route-exists";
 
 export function publicExamResponse(request: NextRequest): NextResponse | null {
   const destination = examQueryRedirect(new URL(request.url));
@@ -12,9 +11,6 @@ export function publicExamResponse(request: NextRequest): NextResponse | null {
     const response = NextResponse.rewrite(new URL("/document-context", request.url), { request: { headers } });
     response.headers.set("cache-control", "private, no-store");
     return response;
-  }
-  if (isKnownExamRoute(request.nextUrl.pathname) === false) {
-    return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
   }
   return null;
 }

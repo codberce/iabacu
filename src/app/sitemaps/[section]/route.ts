@@ -13,6 +13,9 @@ import { renderSitemap, sitemapHeaders, type SitemapEntry } from "@/lib/sitemap-
 import type { Exam } from "@/lib/schemas";
 import { olympiadSubjects } from "@/lib/olympiad-subjects";
 
+export const dynamic = "force-static";
+export const dynamicParams = false;
+
 const sections = ["core.xml", "bac.xml", "evaluare-nationala.xml", "olimpiade.xml"] as const;
 
 function documentEntries(exams: Exam[]): SitemapEntry[] {

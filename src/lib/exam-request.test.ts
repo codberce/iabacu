@@ -25,12 +25,6 @@ describe("cache-safe document requests", () => {
     expect(await response.text()).toBe("");
   });
 
-  it("returns real 404s before an unknown document can stream a 200 page", () => {
-    const response = publicExamResponse(new NextRequest("https://iabacu.ro/exam/bac-2099-missing"))!;
-    expect(response.status).toBe(404);
-    expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname).toBe("/_not-found");
-  });
-
   it.each(["/exam/archive-logica-143", "/exam/archive-logica-143?_rsc=cache-buster", "/api/learning/workspaces/private?from=private"])("does not alter canonical requests or account APIs: %s", (path) => {
     expect(publicExamResponse(new NextRequest(new URL(path, "https://iabacu.ro")))).toBeNull();
   });
