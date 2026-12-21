@@ -26,10 +26,16 @@ assert.equal(destination.pathname, `${exam}/barem`);
 assert.equal(destination.search, "");
 assert.equal(new URLSearchParams(destination.hash.slice(1)).get("learningWorkspace"), "private-id");
 
-const flight = await request(`${oldPath}&_rsc=smoke`, { headers: { RSC: "1" } });
+// Browser fetches carry Fetch Metadata. A plain Flight request without
+// a router-state tree uses Next's empty cache-busting query value.
+const flight = await request(`${oldPath}&_rsc`, {
+  headers: { RSC: "1", "Sec-Fetch-Dest": "empty" },
+});
 assert.equal(flight.status, 200);
 assert.equal(flight.headers.get("cache-control"), "private, no-store");
 assert.match(flight.headers.get("content-type") ?? "", /^text\/html/);
+assert.equal(flight.headers.get("location"), null);
+assert.equal(await flight.text(), "");
 
 const { routes } = JSON.parse(await readFile(".next/prerender-manifest.json", "utf8"));
 for (const path of [

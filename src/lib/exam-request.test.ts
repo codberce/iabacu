@@ -16,6 +16,16 @@ describe("cache-safe document requests", () => {
     expect(new URLSearchParams(url.hash.slice(1)).get("learningWorkspace")).toBe("private-id");
   });
 
+  it("returns an empty private document for browser fetches even without Flight headers", async () => {
+    const response = publicExamResponse(new NextRequest(path, { headers: { "sec-fetch-dest": "empty" } }))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(await response.text()).toBe("");
+  });
+
   it("also forwards context when the proxy receives an RSC request", async () => {
     const response = publicExamResponse(new NextRequest(path, { headers: { RSC: "1" } }))!;
     expect(response.status).toBe(200);
