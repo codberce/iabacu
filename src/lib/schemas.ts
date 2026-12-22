@@ -64,6 +64,7 @@ export const examSchema = z.object({
     barem: z.enum(["official-source", "verified-copy", "verification-pending"]),
   }).optional(),
   durationMinutes: z.number().int().positive().optional(),
+  maxScore: z.number().positive().optional(),
   format: z.string().min(1).optional(),
   olympiadSubject: z.string().min(1).optional(),
   platform: z.object({
@@ -101,13 +102,31 @@ export const gradeResultSchema = z.object({
   pipelineVersion: z.string().trim().min(1).optional(),
 });
 
-export const attemptRecordSchema = z.object({
+const attemptFields = {
   id: z.string().min(1),
   examId: z.string().min(1),
-  score: z.number().min(1).max(10),
   createdAt: z.string().datetime(),
-  source: z.literal("ai"),
-  gradeResult: gradeResultSchema,
+};
+
+export const attemptRecordSchema = z.discriminatedUnion("source", [
+  z.object({
+    ...attemptFields,
+    source: z.literal("ai"),
+    score: z.number().min(1).max(10),
+    gradeResult: gradeResultSchema,
+  }),
+  z.object({
+    ...attemptFields,
+    source: z.literal("manual"),
+    score: z.number().nonnegative(),
+    maxScore: z.number().positive().default(100),
+    durationSec: z.number().int().nonnegative().optional(),
+    note: z.string().trim().max(240).optional(),
+    gradeResult: gradeResultSchema.optional(),
+  }),
+]).refine((attempt) => attempt.source === "ai" || attempt.score <= attempt.maxScore, {
+  message: "Punctajul nu poate depăși punctajul maxim.",
+  path: ["score"],
 });
 
 export const attemptStoreSchema = z.object({

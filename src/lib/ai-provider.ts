@@ -33,15 +33,13 @@ export function aiProviderHeaders(
     return {
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
-      ...(config.apiKey ? { "x-api-key": config.apiKey } : {}),
+      "x-api-key": config.apiKey,
     };
   }
 
   return {
+    authorization: `Bearer ${config.apiKey}`,
     "content-type": "application/json",
-    ...(config.apiKey
-      ? { authorization: `Bearer ${config.apiKey}` }
-      : {}),
   };
 }
 

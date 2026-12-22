@@ -4,6 +4,7 @@ import { KeyRound } from "lucide-react";
 
 export function useAiFeatureAccess() {
   return {
+    isConfigured: true,
     isLoading: false,
     isSignedIn: true,
     isLocked: false,

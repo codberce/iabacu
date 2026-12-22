@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { withReturnPath } from "@/lib/return-path";
 import { CalendarDays, FileText } from "lucide-react";
+import { withReturnPath } from "@/lib/return-path";
+import { sessionName } from "@/lib/exam-display";
+import { getRubricMismatchReason } from "@/lib/document-integrity";
+import { ArchiveNavigation, type ArchiveNavItem } from "./archive-navigation";
+import { ArchivePosition } from "./archive-position";
 import {
   ArchiveFilters,
   type ArchiveFilterOption,
@@ -11,28 +15,22 @@ import {
 import { subjects } from "@/components/subject-picker";
 import {
   ATTEMPTS_UPDATED_EVENT,
-  bestScoreForExam,
+  attemptGrade,
   loadAttempts,
 } from "@/lib/attempts";
 import {
   archiveDefaultFilters,
   archiveFiltersFromRecord,
-  archiveFiltersFromSearchParams,
   archiveSearchIncludes,
   archiveSearchParams,
   type ArchiveFilterValues,
 } from "@/lib/archive-search";
-import { groupExamsByYear } from "@/lib/exams";
+import { groupExamsByYear } from "@/lib/exam-grouping";
 import { getExamVariants, subjectVariants } from "@/lib/exam-variants";
 import type { AttemptRecord, Exam } from "@/lib/schemas";
-import { formatScore, scoreBand } from "@/lib/score";
+import { formatScore } from "@/lib/score";
 
-export type ExamGridNavItem = {
-  id: string;
-  label: string;
-  href: string;
-  accent: string;
-};
+export type ExamGridNavItem = ArchiveNavItem;
 
 export type ExamGridSearchParams = Record<
   string,
@@ -48,7 +46,7 @@ type ExamGridProps = {
   archiveHref?: string;
   navItems?: ExamGridNavItem[];
   currentNavId?: string;
-  navigationLabel?: string;
+  navigationLabel?: "Materii" | "Clase";
   searchPlaceholder?: string;
   allSessionsLabel?: string;
   emptyMessage?: string;
@@ -70,14 +68,32 @@ const defaultSessionLabels: Record<Exam["sessionType"], string> = {
   autumn: "August",
 };
 
+function gridFilters(
+  params: ExamGridSearchParams,
+  options: Parameters<typeof archiveFiltersFromRecord>[1],
+) {
+  const filters = archiveFiltersFromRecord(params, options);
+  const status = Array.isArray(params.status) ? params.status[0] : params.status;
+  if (filters.progress === "all") {
+    if (status === "todo") filters.progress = "not-started";
+    if (status === "done") filters.progress = "started";
+  }
+  return filters;
+}
+
 function archivePathWithFilters(
   archiveHref: string,
   filters: ArchiveFilterValues,
   defaults: ArchiveFilterValues,
 ) {
   const url = new URL(archiveHref, "https://iabacu.local");
-  const query = archiveSearchParams(url.searchParams, filters, defaults);
-  return `${url.pathname}${query ? `?${query}` : ""}`;
+  url.search = archiveSearchParams(url.searchParams, filters, defaults);
+  url.searchParams.delete("status");
+  if (filters.progress === "started" || filters.progress === "not-started") {
+    url.searchParams.delete("progress");
+    url.searchParams.set("status", filters.progress === "started" ? "done" : "todo");
+  }
+  return `${url.pathname}${url.search}`;
 }
 
 export function ExamGrid({
@@ -102,6 +118,16 @@ export function ExamGrid({
   footerContent,
 }: ExamGridProps) {
   const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
+  const bestAttempts = useMemo(() => {
+    const best = new Map<string, AttemptRecord>();
+    for (const attempt of attempts) {
+      const current = best.get(attempt.examId);
+      if (!current || attemptGrade(attempt) > attemptGrade(current)) {
+        best.set(attempt.examId, attempt);
+      }
+    }
+    return best;
+  }, [attempts]);
   const profiles = useMemo(
     () => (showProfilePicker ? subjectVariants[subject] ?? [] : []),
     [showProfilePicker, subject],
@@ -116,7 +142,6 @@ export function ExamGrid({
       id: item.id,
       label: item.name,
       href: item.href,
-      accent: item.accent,
     }));
   const activeNavigationId = currentNavId ?? subject;
   const years = useMemo(
@@ -153,13 +178,14 @@ export function ExamGrid({
     [filterOptions.defaultSession, filterOptions.defaultYear],
   );
   const [filters, setFilters] = useState<ArchiveFilterValues>(() =>
-    archiveFiltersFromRecord(initialSearchParams, filterOptions),
+    gridFilters(initialSearchParams, filterOptions),
   );
   const addressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filteredExams = useMemo(() => {
     return exams.filter((exam) => {
-      const bestScore = bestScoreForExam(exam.id, attempts);
+      const best = bestAttempts.get(exam.id);
+      const bestScore = best && attemptGrade(best);
       const textMatch = archiveSearchIncludes(
         [
           exam.title,
@@ -185,7 +211,7 @@ export function ExamGrid({
         (filters.progress === "needs-work" && bestScore != null && bestScore < 7);
       return textMatch && yearMatch && profileMatch && sessionMatch && statusMatch;
     });
-  }, [attempts, effectiveSessionLabels, exams, filters]);
+  }, [bestAttempts, effectiveSessionLabels, exams, filters]);
   const grouped = useMemo(() => {
     let groups = groupExamsByYear(filteredExams);
     if (filters.sort === "oldest") groups = groups.toReversed();
@@ -193,14 +219,14 @@ export function ExamGrid({
       groups = groups.map((group) => ({
         ...group,
         exams: group.exams.toSorted((a, b) => {
-          const aStarted = bestScoreForExam(a.id, attempts) == null ? 0 : 1;
-          const bStarted = bestScoreForExam(b.id, attempts) == null ? 0 : 1;
+          const aStarted = Number(bestAttempts.has(a.id));
+          const bStarted = Number(bestAttempts.has(b.id));
           return aStarted - bStarted || a.order - b.order;
         }),
       }));
     }
     return groups;
-  }, [attempts, filteredExams, filters.sort]);
+  }, [bestAttempts, filteredExams, filters.sort]);
   const returnHref = archivePathWithFilters(archiveHref, filters, defaultFilters);
   const sessionOptions: ArchiveFilterOption[] = sessionTypes.map((value) => ({
     value,
@@ -224,8 +250,8 @@ export function ExamGrid({
 
   useEffect(() => {
     const restoreFilters = () => {
-      setFilters(archiveFiltersFromSearchParams(
-        new URLSearchParams(window.location.search),
+      setFilters(gridFilters(
+        Object.fromEntries(new URLSearchParams(window.location.search)),
         filterOptions,
       ));
     };
@@ -260,36 +286,29 @@ export function ExamGrid({
   return (
     <main className="min-h-[calc(100vh-3.5rem)] bg-[#f7f8f5] text-zinc-950">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
-        <header className="border-b border-zinc-200/80 pb-5">
-          <div className="min-w-0">
-              <Link
-                href={homeHref}
-                className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800 hover:text-emerald-950"
-              >
-                {homeLabel}
-              </Link>
-              <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-zinc-950 sm:text-4xl">
-                {title ?? subjects.find((item) => item.id === subject)?.name}
-              </h1>
-          </div>
-          <div className={`mt-5 flex items-center gap-2 pb-1 text-sm ${navItems ? "" : "overflow-x-auto"}`}>
-            <nav
-              aria-label={navigationLabel}
-              className={`flex gap-2 ${navItems ? "flex-wrap" : "min-w-max"}`}
-            >
-              {navigationItems.filter((item) => item.id !== activeNavigationId).map((item) => {
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    className={`inline-flex min-h-9 items-center justify-center border px-3 text-xs font-semibold opacity-55 transition hover:opacity-90 ${item.accent}`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+        <ArchivePosition path={returnHref} />
+        <header className="relative lg:pb-2">
+          <Link
+            href={homeHref}
+            className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800 hover:text-emerald-950"
+          >
+            {homeLabel}
+          </Link>
+          <h1 className="mt-4 text-balance text-2xl font-semibold tracking-[-0.04em] min-[360px]:text-3xl text-zinc-950 sm:text-4xl">
+            {title ?? subjects.find((item) => item.id === subject)?.name}
+          </h1>
+          <ArchiveNavigation
+            label={navigationLabel}
+            items={navigationItems.filter((item) => item.id !== activeNavigationId).map((item) => {
+              const target = new URL(item.href, "https://iabacu.local");
+              if (filters.year !== "all") target.searchParams.set("year", String(filters.year));
+              return {
+                ...item,
+                href: target.pathname + target.search,
+                accent: subjects.find((subject) => subject.id === item.id)?.accent,
+              };
+            })}
+          />
         </header>
 
         <ArchiveFilters
@@ -315,56 +334,55 @@ export function ExamGrid({
               {grouped.length > 1 || filters.year === "all" ? (
                 <h2 className="border-b border-zinc-200 pb-2 text-2xl font-semibold">{year}</h2>
               ) : null}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {yearExams.map((exam) => {
-                  const bestScore = bestScoreForExam(exam.id, attempts);
-                  const band = scoreBand(bestScore);
+                  const best = bestAttempts.get(exam.id);
+                  const mismatch = getRubricMismatchReason(exam.id);
                   const profileLabels = getExamVariants(exam);
-                  const cardTitle = homeHref.startsWith("/olimpiade/")
-                    ? exam.sessionLabel.replace(/^Etapa locală ·\s*/, "")
-                    : exam.sessionLabel;
+                  const profile = showProfilePicker && exam.profile !== "General"
+                    ? profileLabels.join(" / ") || exam.profile : "";
+                  const hasDetails = Boolean(profile || best || mismatch);
+                  const session = sessionName(exam);
+                  const date = exam.dateLabel !== String(year) ? exam.dateLabel : undefined;
                   const examHref = withReturnPath(`/exam/${exam.id}`, returnHref);
                   return (
                     <Link
                       key={exam.id}
                       href={examHref}
-                      className={`group flex min-h-28 flex-col justify-between border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 sm:min-h-36 ${band.tileClass}`}
+                      prefetch={false}
+                      onClick={() => {
+                        if (addressTimerRef.current) {
+                          clearTimeout(addressTimerRef.current);
+                          window.history.replaceState(window.history.state, "", returnHref);
+                        }
+                      }}
+                      className={`group flex min-h-24 flex-col justify-between gap-5 border border-zinc-200 bg-white p-4 text-zinc-950 shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-md ${
+                        hasDetails ? "sm:min-h-36" : ""
+                      }`}
                     >
                       <span className="flex items-start justify-between gap-3">
                         <span className="min-w-0">
-                          <span className="block text-base font-semibold leading-6 sm:text-lg">
-                            {cardTitle}
-                          </span>
-                          <span className="mt-1 flex items-center gap-1.5 text-sm opacity-80">
-                            <CalendarDays className="h-4 w-4 shrink-0" />
-                            <span className="truncate">{exam.dateLabel}</span>
-                          </span>
-                        </span>
-                        <FileText className="h-5 w-5 shrink-0 opacity-70 transition group-hover:opacity-100" />
-                      </span>
-
-                      {showProfilePicker || bestScore != null ? (
-                        <span className="mt-4 flex flex-wrap items-end gap-2 sm:mt-6">
-                          {showProfilePicker
-                            ? (profileLabels.length > 0
-                                ? profileLabels
-                                : [exam.profile]
-                              ).map((variant) => (
-                                <span
-                                  key={variant}
-                                  className="border border-current/20 bg-white/55 px-2.5 py-1 text-xs font-semibold"
-                                >
-                                  {variant}
-                                </span>
-                              ))
-                            : null}
-                          {bestScore != null ? (
-                            <span className={`px-2.5 py-1 text-xs ${band.badgeClass}`}>
-                              Max {formatScore(bestScore)}
+                          <span className="block text-base font-semibold leading-6 sm:text-lg">{session}</span>
+                          {date && (
+                            <span className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600">
+                              <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+                              {date}
                             </span>
-                          ) : null}
+                          )}
                         </span>
-                      ) : null}
+                        <FileText className="size-5 shrink-0 text-zinc-500 group-hover:text-emerald-800" aria-hidden="true" />
+                      </span>
+                      {hasDetails && (
+                        <span className="flex flex-wrap items-end gap-x-4 gap-y-1 text-sm font-medium">
+                          {profile && <span className="font-semibold text-zinc-900">{profile}</span>}
+                          {mismatch && <span className="text-amber-900">Barem nepotrivit</span>}
+                          {best && (
+                            <span className="ml-auto font-semibold tabular-nums text-emerald-900">
+                              {best.source === "manual" ? `${best.score}/${best.maxScore}` : `Nota ${formatScore(best.score).replace(".", ",")}`}
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}

@@ -23,7 +23,7 @@ async function bodyTextWithinLimit(request: Request): Promise<string | null> {
  * content type, then returns 204 No Content.
  *
  * Only the violated directive and blocked resource origin are logged, so
- * observability can surface violations without retaining page URLs.
+ * Vercel observability can surface violations without retaining page URLs.
  */
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";

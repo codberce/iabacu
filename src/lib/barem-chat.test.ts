@@ -11,6 +11,8 @@ import {
   parseAiChatMessage,
   selectBaremChatContext,
 } from "./barem-chat";
+import { chatRequestMessages } from "./barem-chat-session";
+import { splitContextPages } from "./page-grounded-context";
 import type { Exam } from "./schemas";
 
 const exam: Exam = {
@@ -82,6 +84,80 @@ describe("barem chat adapter", () => {
         })),
       }),
     ).toThrow();
+  });
+
+  it.each([7, 8, 15])("sends a valid recent history on question %i", (turn) => {
+    const history = Array.from({ length: 2 * turn - 1 }, (_, index) => ({
+      role: index % 2 === 0 ? "user" as const : "assistant" as const,
+      content: String(index),
+    }));
+    const messages = chatRequestMessages(history);
+    expect(messages).toEqual(history.slice(-11));
+    expect(baremChatRequestSchema.safeParse({ examId: exam.id, messages }).success).toBe(true);
+  });
+
+  it("drops complete turns when the character budget runs out", () => {
+    const messages = chatRequestMessages([
+      { role: "user", content: "a".repeat(4000) },
+      { role: "assistant", content: "b".repeat(20000) },
+      { role: "user", content: "Cum continui?" },
+    ]);
+    expect(messages).toEqual([{ role: "user", content: "Cum continui?" }]);
+  });
+
+  it("keeps physical page numbers with local, remote and form-feed separators", () => {
+    const expected = [{ page: 1, text: "A" }, { page: 2, text: "B" }];
+    expect(splitContextPages("A\n\n--- page ---\n\nB\n--- page ---")).toEqual(expected);
+    expect(splitContextPages("A\n--- page 2 ---\nB")).toEqual(expected);
+    expect(splitContextPages("--- page 1 ---\r\nA\r\n--- page 2 ---\r\nB")).toEqual(expected);
+    expect(splitContextPages("A\fB")).toEqual(expected);
+    expect(splitContextPages("A\f\fB")).toEqual([expected[0], { page: 3, text: "B" }]);
+  });
+
+  it("uses the stem and only the requested subpart, including repeated rubric numbers", () => {
+    const source = {
+      examId: exam.id,
+      subjectText: "SUBIECTUL III\n1. altă funcție\nb) tangentă\n2. funcția f\n5p a) derivată\n--- page 4 ---\n5p b) integrală\n5p c) limită",
+      baremText: "SUBIECTUL III\n1.b) tangentă\n--- page 3 ---\n2.a) derivată\n2.b) integrală\n2.c) limită",
+    };
+    const messages = [{ role: "user" as const, content: "Subiectul III, 2.b" }];
+    const selected = selectBaremChatContext(source, messages);
+    expect(selected.subjectText).toContain("funcția f");
+    expect(selected.subjectText).toContain("b) integrală");
+    expect(selected.subjectText).not.toMatch(/tangentă|derivată|limită/);
+    expect(selected.baremText).toBe("2.b) integrală");
+    expect(selected.grounding?.subjectPages).toEqual([1, 4]);
+    expect(selected.grounding?.baremPages).toEqual([3]);
+    expect(baremChatCitations(source, messages)).toEqual([{ page: 3, texts: ["2.b) integrală"] }]);
+  });
+
+  it("keeps the section across follow-ups even in a flattened PDF", () => {
+    const text = "SUBIECTUL III 1. funcția f a) derivată b) tangentă 2. funcția g a) derivată b) integrală c) limită";
+    const context = { examId: exam.id, subjectText: text, baremText: text };
+    const selected = selectBaremChatContext(context, [
+      { role: "user", content: "Subiectul III" },
+      { role: "assistant", content: "Ce exercițiu?" },
+      { role: "user", content: "Exercițiul 2" },
+      { role: "assistant", content: "Ce punct?" },
+      { role: "user", content: "Punctul b" },
+    ]);
+    expect(selected.subjectText).toContain("funcția g");
+    expect(selected.subjectText).toContain("b) integrală");
+    expect(selected.baremText).not.toMatch(/tangentă|limită|derivată/);
+    const missing = selectBaremChatContext(context, [{ role: "user", content: "Subiectul II, 2.b" }]);
+    expect(missing.baremText).toBe("");
+  });
+
+  it("scopes Romanian national evaluation to its second section", () => {
+    const source = "SUBIECTUL I\ntext literar\nSUBIECTUL al II-lea\ncompunere";
+    const prompt = buildBaremChatPrompt(
+      { ...exam, category: "evaluare-nationala", subject: "romana" },
+      { examId: exam.id, subjectText: source, baremText: source },
+      [{ role: "user", content: "Explică Subiectul al II-lea" }],
+    );
+    expect(prompt).toContain("Evaluarea Națională");
+    expect(prompt).toContain("compunere");
+    expect(prompt).not.toMatch(/text literar|Bacalaureat/);
   });
 
   it("builds a chat completions payload with barem context", () => {

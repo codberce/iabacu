@@ -20,18 +20,6 @@ describe("AI provider config", () => {
     );
   });
 
-  it("omits authorization for a keyless local provider", () => {
-    const config = normalizeAiProviderConfig({
-      apiKey: "",
-      apiUrl: "http://localhost:11434/v1/chat/completions",
-      model: "local-model",
-    });
-
-    expect(aiProviderHeaders(config)).toEqual({
-      "content-type": "application/json",
-    });
-  });
-
   it("supports Anthropic-compatible Messages endpoints", () => {
     const config = normalizeAiProviderConfig({
       apiKey: "key",

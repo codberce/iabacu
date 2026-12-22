@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ChangeEvent,
   useEffect,
   useMemo,
   useRef,
@@ -9,27 +8,19 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
+import { capabilitiesForExam } from "@/lib/document-integrity";
+import { PairedExamDesk, useExerciseNavigation, type ExerciseItem } from "@/components/paired-exam-desk";
+import { WorkspaceHeader } from "@/components/workspace-controls";
+import { isOlympiadExam } from "@/lib/barem-chat";
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  Camera,
-  Clock,
-  FileText,
   Pause,
   Play,
   RotateCcw,
   Sparkles,
   Square,
-  Upload,
-  X,
 } from "lucide-react";
-import {
-  CameraCapture,
-  supportsCameraCapture,
-} from "@/components/camera-capture";
+import { PaperCapture, usePaperCapture } from "@/components/paper-capture";
 import { saveGradingAttempt } from "@/lib/attempts";
 import type { Exam, GradeResult } from "@/lib/schemas";
 import { formatScore, scoreBand } from "@/lib/score";
@@ -40,22 +31,19 @@ import {
   isOficiuItem,
   recomputeGradeWithOverrides,
 } from "@/lib/grading";
-import {
-  gradingProgress,
-  gradingStageMessage,
-} from "@/lib/grading-progress";
+import { gradingStageMessage } from "@/lib/grading-progress";
 
-import { PlatformTaskPanel } from "@/components/platform-task-panel";
 import {
-  AiFeatureAccessCard,
   AiFeatureAccessSkeleton,
   useAiFeatureAccess,
 } from "@/components/ai-feature-access";
 import {
-  workImageQualityIssues,
-  type WorkImageQualityIssue,
-} from "@/lib/work-image-quality";
-import { readWorkspace, reconcileWorkspace, saveWorkspace, writeWorkspace } from "@/lib/workspace-store";
+  readWorkspace,
+  reconcileWorkspace,
+  saveWorkspace,
+  writeWorkspace,
+  type WorkspaceGrade,
+} from "@/lib/workspace-store";
 import {
   dismissGradingSession,
   getGradingSession,
@@ -64,11 +52,6 @@ import {
   subscribeGradingSession,
 } from "@/lib/grading-session";
 
-const PdfViewer = dynamic(
-  () => import("@/components/pdf-viewer").then((mod) => mod.PdfViewer),
-  { ssr: false },
-);
-
 const AiMessage = dynamic(
   () => import("@/components/ai-message").then((mod) => mod.AiMessage),
   { ssr: false },
@@ -76,33 +59,13 @@ const AiMessage = dynamic(
 
 type ExamWorkspaceProps = {
   exam: Exam;
+  exerciseItems?: readonly ExerciseItem[];
   backHref?: string;
   baremHref?: string;
+  learningContext?: { workspaceId: string; activityId: string };
 };
 
 const maxFiles = 8;
-
-type ActivePanel = "subject" | "work";
-
-type WorkFile = {
-  id: string;
-  file: File;
-  previewUrl: string;
-  width?: number;
-  height?: number;
-  inspectionStatus: "checking" | "ready";
-  issues: WorkImageQualityIssue[];
-};
-
-async function imageDimensions(previewUrl: string) {
-  const image = new Image();
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = () => reject(new Error("Imaginea nu poate fi citită."));
-    image.src = previewUrl;
-  });
-  return { width: image.naturalWidth, height: image.naturalHeight };
-}
 
 const PHOTO_REFERENCE_PATTERN = /Poza\s+(\d+)/g;
 
@@ -126,9 +89,10 @@ function readSavedTimer(
 
 function renderPhotoLinkedEvidence(
   text: string,
+  photoCount: number,
   onJump: (photoNumber: number) => void,
 ): ReactNode {
-  if (!text) return text;
+  if (!text || !photoCount) return text;
   PHOTO_REFERENCE_PATTERN.lastIndex = 0;
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -139,7 +103,9 @@ function renderPhotoLinkedEvidence(
     }
     const photoNumber = Number(match[1]);
     nodes.push(
+      photoNumber < 1 || photoNumber > photoCount ? match[0] :
       <button
+        aria-haspopup="dialog"
         key={`poza-ref-${match.index}`}
         type="button"
         onClick={() => onJump(photoNumber)}
@@ -154,10 +120,17 @@ function renderPhotoLinkedEvidence(
   return <>{nodes}</>;
 }
 
-export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps) {
-  const { isLoading: isAiAccessLoading, isLocked: isAiLocked, userId } =
+export function ExamWorkspace({ exam, backHref, baremHref, learningContext, exerciseItems }: ExamWorkspaceProps) {
+  const [comparing, setComparing] = useState(false);
+  const navigation = useExerciseNavigation(exerciseItems, baremHref ?? `/exam/${exam.id}/barem`);
+  const { isConfigured, isLoading: isAiAccessLoading, isLocked: isAiLocked, userId } =
     useAiFeatureAccess();
-  const [activePanel, setActivePanel] = useState<ActivePanel>("subject");
+  const { canUseAiGrading, rubricMismatch, canCompare } = capabilitiesForExam(exam);
+  const hasCorrector = isConfigured && canUseAiGrading;
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [openedRun, setOpenedRun] = useState<number | null>(null);
+  const showCorrector = hasCorrector && aiPanelOpen;
+  const showSidePanel = showCorrector && !isAiLocked;
   const timerStorageKey = `exam-timer:${exam.id}`;
 
   const [isTimerRunning, setIsTimerRunning] = useState(false);
@@ -166,37 +139,46 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
   const examDurationSeconds = (exam.durationMinutes ?? 180) * 60;
   const [remaining, setRemaining] = useState(examDurationSeconds);
   const [timerHydrated, setTimerHydrated] = useState(false);
-  const [workFiles, setWorkFiles] = useState<WorkFile[]>([]);
-  const [savedGrade, setSavedGrade] = useState<GradeResult | null>(
-    () => readWorkspace(exam.id, null).grade?.result ?? null,
+  const [savedGrade, setSavedGrade] = useState<WorkspaceGrade | null>(
+    () => readWorkspace(exam.id, userId).grade ?? null,
   );
+  const [submission, setSubmission] = useState<{ userId: string | null; examId: string; files: File[] }>();
+  const gradedFiles = submission?.examId === exam.id && submission.userId === userId ? submission.files : [];
+  const latestGrade = useRef<WorkspaceGrade | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [remainingCorrections] = useState<string | null>(null);
-  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [remainingCorrections, setRemainingCorrections] = useState<string | null>(null);
+  const capture = usePaperCapture({
+    maxFiles,
+    draftKey: hasCorrector && !isAiAccessLoading && !isAiLocked
+      ? `${userId ?? "anonymous"}:${exam.id}` : undefined,
+    onEdit: () => { setError(null); setMessage(null); },
+  });
   const [appliedOverrides, setAppliedOverrides] = useState<
     Record<number, number>
   >({});
   const [previousBreakdown, setPreviousBreakdown] = useState<
     GradeResult["breakdown"] | null
   >(null);
-  const [gradingProgressPercent, setGradingProgressPercent] = useState(0);
-  const [gradingStageLabel, setGradingStageLabel] = useState("");
-  const workFilesRef = useRef<WorkFile[]>([]);
   const isTimerRunningRef = useRef(false);
   const startedAtRef = useRef<number | null>(null);
   const elapsedBeforePauseRef = useRef(0);
-  const cameraSupported = supportsCameraCapture();
   const isPlatformExam = exam.platform != null;
-  const isOlympiad =
-    isPlatformExam || exam.id.startsWith("olimpiada-") || exam.id.startsWith("olympiad:");
-  const gradingSession = useSyncExternalStore(
+  const isOlympiad = isOlympiadExam(exam);
+  const session = useSyncExternalStore(
     (callback) => subscribeGradingSession(exam.id, callback),
     () => getGradingSession(exam.id),
     () => undefined,
   );
-  const isGrading = gradingSession?.status === "running";
-  const grade = gradingSession?.result ?? savedGrade;
+  const gradingSession = hasCorrector && session?.userId === userId ? session : undefined;
+  const isGrading = gradingSession?.status === "running" && !gradingSession.controller?.signal.aborted;
+  // Reveal a running session once, including when returning from the barem.
+  // Subsequent stage changes respect a student who closed the panel to read.
+  if (isGrading && openedRun !== gradingSession.startedAt) {
+    setOpenedRun(gradingSession.startedAt);
+    setAiPanelOpen(true);
+  }
+  const grade = savedGrade?.result;
   const displayedGrade = useMemo<GradeResult | null>(
     () =>
       grade
@@ -213,27 +195,26 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
   const displayedRemainingCorrections =
     gradingSession?.remaining ?? remainingCorrections;
 
-  useEffect(() => {
-    if (
-      gradingSession?.status !== "done" ||
-      !gradingSession.updatedAt ||
-      !displayedGrade ||
-      (displayedGrade.reviewRequired && !hasUserEdits)
-    ) {
-      return;
-    }
-    saveGradingAttempt(exam.id, displayedGrade, gradingSession.updatedAt);
-  }, [
-    displayedGrade,
-    exam.id,
-    gradingSession?.status,
-    gradingSession?.updatedAt,
-    hasUserEdits,
-  ]);
+  // Change the baseline and discard overrides together, only for a newer
+  // completed run. Draft changes, failed runs and cancellations keep both.
+  if (gradingSession?.status === "done" && gradingSession.result && gradingSession.updatedAt &&
+      (!savedGrade || gradingSession.updatedAt > savedGrade.updatedAt)) {
+    setPreviousBreakdown(displayedGrade?.breakdown ?? null);
+    setSavedGrade({
+      result: gradingSession.result,
+      updatedAt: gradingSession.updatedAt,
+      imageCount: gradingSession.imageCount,
+    });
+    setSubmission({ userId, examId: exam.id, files: gradingSession.files ?? [] });
+    setAppliedOverrides({});
+    setRemainingCorrections(gradingSession.remaining ?? null);
+  }
 
   useEffect(() => {
-    workFilesRef.current = workFiles;
-  }, [workFiles]);
+    if (gradingSession?.status !== "done") return;
+    if (savedGrade?.updatedAt === gradingSession.updatedAt) latestGrade.current = savedGrade;
+    dismissGradingSession(exam.id);
+  }, [exam.id, gradingSession, savedGrade]);
 
   // One-time mount hydration from localStorage. This is the legitimate React
   // exception to "setState in effect" (reading an external browser store once
@@ -275,23 +256,24 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
   }, [elapsedBeforePause]);
 
   useEffect(() => {
-    return () => {
-      for (const item of workFilesRef.current) {
-        URL.revokeObjectURL(item.previewUrl);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (!userId) return;
     let cancelled = false;
     void reconcileWorkspace(exam.id, userId).then((workspace) => {
-      if (!cancelled && !getGradingSession(exam.id) && workspace.grade) {
-        setSavedGrade(workspace.grade.result);
+      if (cancelled) return;
+      // Reconciliation reads local storage before awaiting the server. Keep
+      // any edit or completed run that happened while that request was open.
+      const recent = latestGrade.current;
+      if (recent && recent.updatedAt >= (workspace.grade?.updatedAt ?? "")) {
+        writeWorkspace(exam.id, userId, { grade: recent });
+      } else if (workspace.grade) {
+        setSavedGrade(workspace.grade);
+        setAppliedOverrides({});
+        setSubmission(undefined);
       }
     });
     return () => {
       cancelled = true;
+      latestGrade.current = null;
     };
   }, [exam.id, userId]);
 
@@ -367,33 +349,18 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
     return () => window.clearInterval(interval);
   }, [elapsedBeforePause, examDurationSeconds, isTimerRunning, startedAt, timerStorageKey]);
 
-  const files = workFiles.map((item) => item.file);
-  const gradingStartedAt = gradingSession?.startedAt ?? 0;
-  const gradingImageCount = gradingSession?.imageCount ?? files.length;
-
-  useEffect(() => {
-    if (!isGrading) return;
-    const tick = () => {
-      const elapsed = Date.now() - gradingStartedAt;
-      setGradingProgressPercent(gradingProgress(elapsed, gradingImageCount));
-      setGradingStageLabel(gradingStageMessage(elapsed));
-    };
-    tick();
-    const interval = window.setInterval(tick, 200);
-    return () => {
-      window.clearInterval(interval);
-      setGradingProgressPercent(0);
-      setGradingStageLabel("");
-    };
-  }, [gradingImageCount, gradingStartedAt, isGrading]);
-
-  const isInspectingImages = workFiles.some(
-    (item) => item.inspectionStatus === "checking",
-  );
-  const hasBlockingImageIssues = workFiles.some((item) =>
-    item.issues.some((issue) => issue.severity === "error"),
-  );
-  const gradingStep = grade ? 3 : files.length > 0 ? 2 : 1;
+  const { files, inspecting: isInspectingImages, hasErrors: hasBlockingImageIssues } = capture;
+  const hasOriginalPhotos = files.length > 0 && files.length === gradedFiles.length &&
+    files.every((file, index) => file === gradedFiles[index]);
+  const hasDraft = files.length > 0 && !hasOriginalPhotos;
+  const showUpload = !grade || hasDraft;
+  const gradingStage = isGrading
+    ? gradingSession.stage ?? "grading"
+    : grade && !hasDraft && !displayedError ? "done" : undefined;
+  const imageCount = savedGrade?.imageCount;
+  const analyzedLabel = !imageCount ? "Rezultat salvat" : imageCount === 1
+    ? isPlatformExam ? "1 captură analizată" : "1 pagină analizată"
+    : `${imageCount} ${isPlatformExam ? "capturi analizate" : "pagini analizate"}`;
   const reviewMessages = displayedGrade
     ? [
         ...(displayedGrade.reviewReasons ?? []),
@@ -433,115 +400,8 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
     setIsTimerRunning(false);
   }
 
-  function addFiles(newFiles: File[], mode: "replace" | "append") {
-    if (isAiLocked) return;
-    setError(null);
-    setMessage(null);
-    clearGrade();
-
-    const existing = mode === "append" ? workFilesRef.current : [];
-    if (mode === "replace") {
-      for (const item of workFilesRef.current) {
-        URL.revokeObjectURL(item.previewUrl);
-      }
-    }
-
-    const remainingSlots = Math.max(0, maxFiles - existing.length);
-    const accepted = newFiles.slice(0, remainingSlots);
-    if (mode === "replace" && newFiles.length > maxFiles) {
-      setError(
-        `Ai selectat ${newFiles.length} poze. Am păstrat primele ${maxFiles}.`,
-      );
-    } else if (mode === "append" && newFiles.length > remainingSlots) {
-      setError(
-        `Ai atins limita de ${maxFiles} ${isPlatformExam ? "capturi" : "pagini"}. Am păstrat primele ${maxFiles}.`,
-      );
-    }
-
-    const nextFiles = accepted.map((file) => ({
-      id: crypto.randomUUID(),
-      file,
-      previewUrl: URL.createObjectURL(file),
-      inspectionStatus: "checking" as const,
-      issues: [],
-    }));
-    setWorkFiles([...existing, ...nextFiles]);
-
-    void Promise.all(
-      nextFiles.map(async (item): Promise<WorkFile> => {
-        try {
-          const dimensions = await imageDimensions(item.previewUrl);
-          return {
-            ...item,
-            ...dimensions,
-            inspectionStatus: "ready",
-            issues: workImageQualityIssues({
-              mimeType: item.file.type,
-              sizeBytes: item.file.size,
-              ...dimensions,
-            }),
-          };
-        } catch {
-          return {
-            ...item,
-            inspectionStatus: "ready",
-            issues: workImageQualityIssues({
-              mimeType: item.file.type,
-              sizeBytes: item.file.size,
-              width: 0,
-              height: 0,
-            }),
-          };
-        }
-      }),
-    ).then((inspectedFiles) => {
-      const inspectedIds = new Set(inspectedFiles.map((item) => item.id));
-      setWorkFiles((current) => {
-        if (inspectedFiles.length === 0) return current;
-        return current.map((item) =>
-          inspectedIds.has(item.id)
-            ? inspectedFiles.find((next) => next.id === item.id) ?? item
-            : item,
-        );
-      });
-    });
-
-    if (nextFiles.length > 0) setActivePanel("work");
-  }
-
-  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    addFiles(Array.from(event.target.files ?? []), "replace");
-    event.target.value = "";
-  }
-
-  function onCameraCapture(file: File) {
-    addFiles([file], "append");
-  }
-
-  function removeFile(index: number) {
-    clearGrade();
-    setMessage(null);
-    setWorkFiles((current) => {
-      const removed = current[index];
-      if (removed) URL.revokeObjectURL(removed.previewUrl);
-      return current.filter((_, itemIndex) => itemIndex !== index);
-    });
-  }
-
-  function moveFile(index: number, direction: -1 | 1) {
-    clearGrade();
-    setMessage(null);
-    setWorkFiles((current) => {
-      const targetIndex = index + direction;
-      if (targetIndex < 0 || targetIndex >= current.length) return current;
-      const next = [...current];
-      [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
-      return next;
-    });
-  }
-
   function requestGrade() {
-    if (isAiLocked) return;
+    if (!hasCorrector || isAiLocked) return;
     setError(null);
     setMessage(null);
     if (files.length === 0) {
@@ -561,10 +421,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
       return;
     }
 
-    setPreviousBreakdown(grade?.breakdown ?? null);
-    setAppliedOverrides({});
-    setSavedGrade(null);
-    startGradingSession({ examId: exam.id, files, userId });
+    startGradingSession({ examId: exam.id, files, userId, learningContext });
   }
 
   function stopGrading() {
@@ -572,184 +429,134 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
     setMessage("Corectarea a fost oprită. Rezultatul anterior, dacă există, a rămas neschimbat.");
   }
 
-  function scrollToPhoto(photoNumber: number) {
-    const el = document.querySelector<HTMLElement>(
-      `[data-photo-number="${photoNumber}"]`,
-    );
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("ring-2", "ring-emerald-500");
-    window.setTimeout(() => {
-      el.classList.remove("ring-2", "ring-emerald-500");
-    }, 1400);
+  function openEvidencePhoto(photoNumber: number) {
+    capture.openPhoto(photoNumber, gradedFiles);
   }
 
-  function clearGrade() {
-    setSavedGrade(null);
-    setAppliedOverrides({});
-    setPreviousBreakdown(null);
-    dismissGradingSession(exam.id);
-    writeWorkspace(exam.id, userId, { grade: null });
-    if (userId) void saveWorkspace(exam.id, { grade: null });
+  function applyOverrides(overrides: Record<number, number>) {
+    if (!savedGrade) return;
+    const result = recomputeGradeWithOverrides(savedGrade.result, overrides, isOlympiad);
+    const adjusted = {
+      result,
+      imageCount: savedGrade.imageCount,
+      updatedAt: new Date().toISOString(),
+    };
+    setAppliedOverrides(overrides);
+    latestGrade.current = adjusted;
+    writeWorkspace(exam.id, userId, { grade: adjusted });
+    if (userId) void saveWorkspace(exam.id, { grade: adjusted });
+    if (!result.reviewRequired) saveGradingAttempt(exam.id, result, savedGrade.updatedAt);
   }
 
   function setAwardedOverride(index: number, raw: string) {
     const item = grade?.breakdown[index];
     if (!item) return;
-    if (raw.trim() === "") {
-      resetAwardedOverride(index);
-      return;
-    }
     const value = Number(raw);
-    if (Number.isNaN(value)) return;
-    const clamped = Math.max(0, Math.min(item.maxPoints, value));
-    setAppliedOverrides((current) => ({ ...current, [index]: clamped }));
-  }
-
-  function resetAwardedOverride(index: number) {
-    setAppliedOverrides((current) => {
-      if (!(index in current)) return current;
-      const next = { ...current };
-      delete next[index];
-      return next;
-    });
-  }
-
-  function resetAllEdits() {
-    setAppliedOverrides({});
+    if (!Number.isFinite(value)) return;
+    const next = { ...appliedOverrides };
+    if (raw.trim() === "" || value === item.awardedPoints) delete next[index];
+    else next[index] = Math.max(0, Math.min(item.maxPoints, value));
+    applyOverrides(next);
   }
 
   return (
-    <section aria-labelledby="exam-workspace-title" className="min-h-[calc(100vh-3.5rem)] bg-[#f3f5f1] text-zinc-950">
-      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full min-w-0 max-w-[1800px] flex-col gap-3 p-3 lg:grid lg:h-[calc(100dvh-3.5rem)] lg:min-h-[540px] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-4">
-        <header className="grid min-h-0 gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.035)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link
-              href={backHref ?? `/${exam.subject}`}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950"
-              aria-label="Înapoi la lista de examene"
-              title="Înapoi"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-            <div className="min-w-0">
-              <h1 id="exam-workspace-title" className="truncate text-xl font-semibold leading-6">
-                {exam.sessionLabel}
-              </h1>
-              <p className="truncate text-sm text-zinc-600">
-                {exam.dateLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-            <div className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-zinc-900">
-              <Clock className="h-4 w-4 text-emerald-700" />
-              <span className="font-mono text-base font-semibold tabular-nums">
-                {timerHydrated ? formatDuration(remaining) : formatDuration(examDurationSeconds)}
-              </span>
+    <section aria-labelledby="exam-workspace-title" className="bg-background text-zinc-950">
+      <div className={`mx-auto flex w-full min-w-0 flex-col gap-3 p-3 lg:p-4 ${exam.platform
+        ? "max-w-3xl py-7 sm:py-10"
+        : "max-w-[1800px] lg:grid lg:h-[calc(100dvh-3.5rem)] lg:min-h-[540px] lg:grid-rows-[auto_minmax(0,1fr)]"}`}>
+        <WorkspaceHeader
+          exam={exam}
+          kind="subject"
+          backHref={backHref}
+          pairedHref={navigation.href}
+          tools={navigation.tools}
+          rubricMismatch={rubricMismatch}
+          comparison={canCompare && !exam.platform ? {
+            active: comparing && !showSidePanel,
+            toggle: () => {
+              setComparing(showSidePanel || !comparing);
+              setAiPanelOpen(false);
+            },
+          } : undefined}
+          ai={hasCorrector ? {
+            open: showCorrector,
+            locked: isAiLocked,
+            toggle: () => setAiPanelOpen((open) => !open),
+          } : undefined}
+          runningTime={timerHydrated && isTimerRunning ? formatDuration(remaining) : undefined}
+          timer={!exam.platform && (
+            <div className="flex items-center rounded-xl border border-zinc-200 bg-zinc-50">
               <button
                 type="button"
-                onClick={timerHydrated ? (isTimerRunning ? pauseTimer : startTimer) : undefined}
-                disabled={timerHydrated ? remaining === 0 : true}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white text-zinc-700 shadow-sm ring-1 ring-inset ring-zinc-200 transition hover:bg-zinc-100 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={timerHydrated ? (isTimerRunning ? "Pauzează timerul" : "Pornește timerul") : "Pornește timerul"}
-                title={timerHydrated ? (isTimerRunning ? "Pauzează" : "Pornește") : "Pornește"}
+                onClick={isTimerRunning ? pauseTimer : startTimer}
+                disabled={!timerHydrated || remaining === 0}
+                className="inline-flex min-h-10 items-center gap-2 px-2.5 font-mono text-sm font-semibold tabular-nums text-zinc-800 hover:bg-zinc-100 disabled:cursor-not-allowed sm:text-base"
+                aria-describedby="exam-time-left"
+                aria-label={isTimerRunning ? "Pauzează cronometrul" : "Pornește cronometrul"}
+                title={isTimerRunning ? "Pauzează" : "Pornește"}
               >
-                {timerHydrated && isTimerRunning ? (
-                  <Pause className="h-4 w-4" />
-                ) : (
-                  <Play className="h-4 w-4" />
-                )}
+                {isTimerRunning ? <Pause className="size-4 text-emerald-800" /> : <Play className="size-4" />}
+                <span id="exam-time-left">{formatDuration(timerHydrated ? remaining : examDurationSeconds)}</span>
               </button>
-              <button
-                type="button"
-                onClick={timerHydrated ? resetTimer : undefined}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white text-zinc-700 shadow-sm ring-1 ring-inset ring-zinc-200 transition hover:bg-zinc-100 hover:text-zinc-950"
-                aria-label="Resetează timerul"
-                title="Resetează"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
+              {timerHydrated && !isTimerRunning && remaining < examDurationSeconds && (
+                <button
+                  type="button"
+                  onClick={resetTimer}
+                  className="inline-flex size-10 items-center justify-center text-zinc-700 hover:bg-zinc-100"
+                  aria-label="Resetează cronometrul"
+                  title="Resetează"
+                >
+                  <RotateCcw className="size-4" />
+                </button>
+              )}
             </div>
-            <Link
-              href={baremHref ?? `/exam/${exam.id}/barem`}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm font-semibold text-zinc-800 transition hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950"
+          )}
+          durationSec={timerHydrated && remaining < examDurationSeconds ? examDurationSeconds - remaining : undefined}
+        />
+
+        <div className="relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:flex lg:flex-row">
+          {!exam.platform && (
+            <section
+              className={`min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:block lg:min-h-0 lg:flex-1 ${
+                showSidePanel ? "hidden" : "block"
+              }`}
             >
-              <FileText className="h-4 w-4" />
-              <span>{isPlatformExam ? "Rezultat" : "Barem"}</span>
-            </Link>
-          </div>
-        </header>
+              <PairedExamDesk
+                key={exam.id}
+                exam={exam}
+                primary="subject"
+                comparing={comparing}
+                showMobileExercises={navigation.tools.open}
+                aiOpen={showSidePanel}
+                exerciseItems={exerciseItems}
+                onSelect={navigation.select}
+                activeItem={navigation.item?.itemKey}
+                subjectPage={navigation.subjectPage}
+                baremFocus={navigation.baremFocus}
+              />
+            </section>
+          )}
 
-        <nav
-          aria-label="Panou mobil"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200/70 p-1 lg:hidden"
-        >
-          <button
-            type="button"
-            onClick={() => setActivePanel("subject")}
-            className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition ${
-              activePanel === "subject"
-                ? "bg-white text-zinc-950 shadow-sm"
-                : "text-zinc-600 hover:text-zinc-950"
-            }`}
-          >
-            {isPlatformExam ? "Platformă" : "Subiect"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActivePanel("work")}
-            className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition ${
-              activePanel === "work"
-                ? "bg-white text-zinc-950 shadow-sm"
-                : "text-zinc-600 hover:text-zinc-950"
-            }`}
-          >
-            Corector AI
-          </button>
-        </nav>
-
-        <div
-          className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-rows-1 ${
-            grade
-              ? "lg:grid-cols-[minmax(0,1fr)_560px]"
-              : "lg:grid-cols-[minmax(0,1fr)_410px]"
-          }`}
-        >
-          <section
-            className={`min-h-[420px] min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.04)] lg:block lg:min-h-0 ${
-              activePanel === "subject" ? "block" : "hidden"
-            }`}
-          >
-            {exam.platform ? (
-              <PlatformTaskPanel platform={exam.platform} view="subject" />
-            ) : (
-              <PdfViewer src={exam.examPdfPath} title={`Subiect ${exam.title}`} />
-            )}
-          </section>
-
-          <aside
-            className={`min-h-[520px] min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.04)] lg:block lg:min-h-0 ${
-              activePanel === "work" ? "block" : "hidden"
-            }`}
+          {showSidePanel && <aside
+            id="workspace-ai-panel"
+            aria-label="Corector AI"
+            className={`order-first min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:order-last lg:h-full lg:min-h-0 lg:shrink-0 ${grade ? "lg:w-[560px]" : "lg:w-[410px]"}`}
           >
             <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]">
               <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3.5">
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-semibold leading-6">
-                    <Sparkles className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                    Corectare AI
+                    Corector AI
                   </h2>
-                  {!grade && files.length > 0 ? (
+                  {hasDraft ? (
                     <p className="text-sm text-zinc-500">
                       {files.length}/{maxFiles} {isPlatformExam ? "capturi" : "pagini"}
                     </p>
                   ) : null}
                 </div>
-                {!isAiAccessLoading && !isAiLocked ? (
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-100">
-                    Pasul {gradingStep} din 3
+                {!isAiAccessLoading && gradingStage ? (
+                  <span role="status" className="text-right text-sm text-emerald-800">
+                    {gradingStageMessage(gradingStage)}
                   </span>
                 ) : null}
               </div>
@@ -757,222 +564,31 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
               <div className="min-h-0 overflow-auto">
                 {isAiAccessLoading ? (
                   <AiFeatureAccessSkeleton />
-                ) : isAiLocked ? (
-                  <AiFeatureAccessCard kind="corrector" />
                 ) : (
                   <div className="p-4">
-                    {grade ? (
-                      <>
-                        <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm transition hover:border-zinc-300 hover:bg-white">
-                          <span>
-                            <span className="font-semibold">
-                              {files.length} {isPlatformExam ? "capturi analizate" : "pagini analizate"}
-                            </span>
-                            <span className="ml-2 text-xs text-zinc-500">
-                              Schimbarea pozelor resetează rezultatul
-                            </span>
-                          </span>
-                          <span className="font-semibold text-emerald-800">
-                            Schimbă
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            multiple
-                            onChange={onFileChange}
-                            className="sr-only"
-                          />
-                        </label>
-                        {workFiles.length > 0 ? (
-                          <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
-                            {workFiles.map((item, index) => (
-                              <li
-                                key={item.id}
-                                data-photo-number={index + 1}
-                                className="relative flex h-20 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-white transition"
-                              >
-                                {/* eslint-disable-next-line @next/next/no-img-element -- Local blob previews cannot be optimized by next/image. */}
-                                <img
-                                  src={item.previewUrl}
-                                  alt={`Pagina ${index + 1}`}
-                                  className="h-full w-full object-cover"
-                                />
-                                <span className="absolute left-1 top-1 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-semibold text-white">
-                                  {index + 1}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </>
-                    ) : (
-                      <div className="grid gap-2">
-                        <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/80 px-4 py-7 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40">
-                          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-700 shadow-sm ring-1 ring-inset ring-zinc-200">
-                            <Upload className="h-6 w-6" />
-                          </span>
-                          <span className="text-sm font-semibold">
-                            {isPlatformExam
-                              ? "Încarcă rezultatul de pe platformă"
-                              : "Încarcă paginile lucrării"}
-                          </span>
-                          <span className="max-w-xs text-xs leading-5 text-zinc-500">
-                            {isPlatformExam
-                              ? "Capturi clare în care se văd platforma și punctajul. Fără nume sau alte date personale."
-                              : "Fotografii drepte, clare și în ordinea paginilor. Fără nume sau alte date personale."}
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            multiple
-                            onChange={onFileChange}
-                            className="sr-only"
-                          />
-                        </label>
-                        {cameraSupported ? (
-                          <button
-                            type="button"
-                            onClick={() => setIsCameraOpen(true)}
-                            disabled={isAiLocked || workFiles.length >= maxFiles}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:border-emerald-400 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <Camera className="h-4 w-4" />
-                            {workFiles.length > 0
-                              ? "Fă o poză nouă acum"
-                              : "Fă o poză acum"}
-                          </button>
-                        ) : null}
-                      </div>
-                    )}
+                    <PaperCapture
+                      capture={capture}
+                      platform={isPlatformExam}
+                      analyzedLabel={showUpload ? undefined : analyzedLabel}
+                    />
 
-                {!grade && workFiles.length > 0 ? (
-                  <ul className="mt-3 grid grid-cols-2 gap-2">
-                    {workFiles.map((item, index) => (
-                      <li
-                        key={item.id}
-                        className="flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-zinc-50 p-2 text-sm"
-                      >
-                        <span className="relative flex h-28 items-center justify-center overflow-hidden border border-zinc-200 bg-white">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- Local blob previews cannot be optimized by next/image. */}
-                          <img
-                            src={item.previewUrl}
-                            alt={`Pagina ${index + 1} din lucrare`}
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute left-1 top-1 bg-zinc-950 px-1.5 py-0.5 text-xs font-semibold text-white">
-                            {index + 1}
-                          </span>
-                        </span>
-                        <span className="min-w-0 py-2">
-                          <span className="block truncate font-semibold" title={item.file.name}>
-                            Pagina {index + 1}
-                          </span>
-                          <span className="mt-1 block text-xs text-zinc-500">
-                            {(item.file.size / 1024 / 1024).toFixed(1)} MB
-                            {item.width && item.height
-                              ? ` · ${item.width}×${item.height}`
-                              : ""}
-                          </span>
-                          {item.inspectionStatus === "checking" ? (
-                            <span className="mt-1 block text-xs text-zinc-500">
-                              Verificăm calitatea local...
-                            </span>
-                          ) : null}
-                          {item.issues.map((issue) => (
-                            <span
-                              key={issue.code}
-                              className={`mt-1 block text-xs ${
-                                issue.severity === "error"
-                                  ? "font-semibold text-red-800"
-                                  : "text-yellow-800"
-                              }`}
-                            >
-                              {issue.message}
-                            </span>
-                          ))}
-                        </span>
-                        <span className="mt-auto grid grid-cols-3 gap-1.5 border-t border-zinc-200 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => moveFile(index, -1)}
-                            disabled={isAiLocked || index === 0}
-                            className="inline-flex h-10 min-w-0 items-center justify-center border border-zinc-300 bg-white hover:bg-zinc-950 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-zinc-950"
-                            aria-label={`Mută ${item.file.name} mai sus`}
-                            title="Mută mai sus"
-                          >
-                            <ArrowUp className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveFile(index, 1)}
-                            disabled={isAiLocked || index === workFiles.length - 1}
-                            className="inline-flex h-10 min-w-0 items-center justify-center border border-zinc-300 bg-white hover:bg-zinc-950 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-zinc-950"
-                            aria-label={`Mută ${item.file.name} mai jos`}
-                            title="Mută mai jos"
-                          >
-                            <ArrowDown className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removeFile(index)}
-                            disabled={isAiLocked}
-                            className="inline-flex h-10 min-w-0 items-center justify-center border border-zinc-300 bg-white hover:bg-zinc-950 hover:text-white"
-                            aria-label={`Șterge ${item.file.name}`}
-                            title="Șterge"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-
-                {!grade && isGrading ? (
-                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
-                        <Sparkles className="h-4 w-4 animate-pulse" />
-                        {gradingStageLabel}
-                      </p>
-                      <span className="shrink-0 font-mono text-sm tabular-nums text-emerald-800">
-                        {gradingProgressPercent}%
-                      </span>
-                    </div>
-                    <div
-                      className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-emerald-100"
-                      role="progressbar"
-                      aria-valuenow={gradingProgressPercent}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                    >
-                      <div
-                        className="h-full rounded-full bg-emerald-600 transition-[width] duration-300 ease-out"
-                        style={{ width: `${gradingProgressPercent}%` }}
-                      />
-                    </div>
-                    <p className="mt-2.5 text-xs leading-5 text-emerald-800/80">
-                      Corectarea durează de obicei 30–60 de secunde. Poți
-                      continua să urmărești subiectul în timp ce așteptăm.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={stopGrading}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-100"
-                    >
-                      <Square className="h-4 w-4 fill-current" />
-                      Oprește corectarea
-                    </button>
-                  </div>
-                ) : !grade ? (
+                {isGrading ? (
+                  <button
+                    type="button"
+                    onClick={stopGrading}
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-100"
+                  >
+                    <Square className="h-4 w-4 fill-current" />
+                    Oprește corectarea
+                  </button>
+                ) : showUpload ? (
                   <button
                     type="button"
                     onClick={requestGrade}
                     disabled={
-                      !isAiLocked &&
-                      (files.length === 0 ||
-                        isInspectingImages ||
-                        hasBlockingImageIssues)
+                      files.length === 0 ||
+                      isInspectingImages ||
+                      hasBlockingImageIssues
                     }
                     className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 disabled:shadow-none"
                   >
@@ -980,7 +596,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                     {isInspectingImages ? "Verificăm pozele..." : "Corectează"}
                   </button>
                 ) : null}
-                {!grade ? (
+                {showUpload ? (
                 <p className="mt-2 text-xs leading-5 text-zinc-500">
                   {isPlatformExam
                     ? "Capturile sunt trimise furnizorului AI pentru citirea punctajului. Verifică rezultatul cu cel afișat pe platformă."
@@ -988,7 +604,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                   {displayedRemainingCorrections
                     ? displayedRemainingCorrections === "unlimited"
                       ? " Ai acces nelimitat."
-                      : ` Mai ai ${displayedRemainingCorrections} corectări disponibile.`
+                      : ` Mai ai ${displayedRemainingCorrections} unități disponibile.`
                     : ""}
                 </p>
                 ) : null}
@@ -1010,7 +626,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">
-                            {hasUserEdits ? "Rezultat ajustat" : "Rezultat orientativ"}
+                            {hasDraft ? `Rezultat anterior · ${analyzedLabel}` : hasUserEdits ? "Rezultat ajustat" : "Rezultat orientativ"}
                           </p>
                           <p className="mt-2 text-sm text-zinc-600">
                             {displayedGrade.rawPoints} puncte · {confidenceLabel}
@@ -1037,7 +653,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                             <li key={item}>{item}</li>
                           ))}
                         </ul>
-                        {grade?.reviewRequired ? (
+                        {grade?.reviewRequired && hasOriginalPhotos ? (
                           <button
                             type="button"
                             onClick={requestGrade}
@@ -1065,7 +681,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                         {hasUserEdits ? (
                           <button
                             type="button"
-                            onClick={resetAllEdits}
+                            onClick={() => applyOverrides({})}
                             className="text-xs font-semibold text-zinc-600 underline decoration-zinc-300 hover:text-zinc-950"
                           >
                             Resetează ajustările
@@ -1097,7 +713,7 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                         return (
                           <li
                             key={`${item.section}-${item.item}-${index}`}
-                            className="rounded-xl border border-zinc-200 bg-white p-3 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                            className="rounded-xl border border-zinc-200 bg-white p-3 text-sm shadow-sm"
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div>
@@ -1161,7 +777,8 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                                     </span>{" "}
                                     {renderPhotoLinkedEvidence(
                                       item.studentEvidence,
-                                      scrollToPhoto,
+                                      gradedFiles.length,
+                                      openEvidencePhoto,
                                     )}
                                   </p>
                                 ) : null}
@@ -1172,7 +789,8 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                                     </span>{" "}
                                     {renderPhotoLinkedEvidence(
                                       item.rubricEvidence,
-                                      scrollToPhoto,
+                                      gradedFiles.length,
+                                      openEvidencePhoto,
                                     )}
                                   </p>
                                 ) : null}
@@ -1189,17 +807,9 @@ export function ExamWorkspace({ exam, backHref, baremHref }: ExamWorkspaceProps)
                 )}
               </div>
             </div>
-          </aside>
+          </aside>}
         </div>
       </div>
-
-      <CameraCapture
-        open={isCameraOpen}
-        capturedCount={workFiles.length}
-        maxCount={maxFiles}
-        onClose={() => setIsCameraOpen(false)}
-        onCapture={onCameraCapture}
-      />
     </section>
   );
 }

@@ -146,7 +146,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
 
     const response = await POST(gradeRequest());
     expect(response.status).toBe(500);
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("explains truncated grading output and restores quota", async () => {
@@ -167,7 +167,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
       error:
         "Corectarea AI s-a oprit înainte să acopere toată lucrarea. Încearcă din nou; această încercare nu consumă din limita zilnică.",
     });
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("returns a safe error and restores quota when the provider fails", async () => {
@@ -183,7 +183,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Serviciul AI nu a putut finaliza corectarea. Încearcă din nou.",
     });
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("restores quota when grading is cancelled", async () => {
@@ -200,7 +200,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Cererea AI a fost oprită.",
     });
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("fails fast when env is missing", async () => {
@@ -438,7 +438,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
 
     const response = await POST(gradeRequest());
     expect(response.status).toBe(500);
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("restores quota when the provider returns 429", async () => {
@@ -452,7 +452,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
 
     const response = await POST(gradeRequest());
     expect(response.status).toBe(502);
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("restores quota when provider output is truncated", async () => {
@@ -476,7 +476,7 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
 
     const response = await POST(gradeRequest());
     expect(response.status).toBe(502);
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 
   it("restores quota when grading is cancelled", async () => {
@@ -492,6 +492,6 @@ describe.skipIf(exams.length === 0)("grade API route", () => {
 
     const response = await POST(gradeRequest());
     expect(response.status).toBe(408);
-    expect(releaseAiUsage).toHaveBeenCalledWith("corrector");
+    expect(releaseAiUsage).toHaveBeenCalledWith("corrector", expect.any(Object));
   });
 });

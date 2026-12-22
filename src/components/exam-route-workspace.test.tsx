@@ -30,7 +30,7 @@ describe("cached exam navigation", () => {
   it("reads browser-only fragments and updates when the visitor changes", async () => {
     window.history.replaceState({}, "", `/exam/model-2026#from=${encodeURIComponent('/invata/' + workspaceId)}&learningWorkspace=${workspaceId}&learningActivity=${activityId}`);
     render(<ExamRouteWorkspace exam={exam} collectionPath="/matematica" />);
-    expect(await props("subject")).toMatchObject({ backHref: `/invata/${workspaceId}` });
+    expect(await props("subject")).toMatchObject({ backHref: `/invata/${workspaceId}`, learningContext: { workspaceId, activityId } });
     window.history.replaceState({}, "", "/exam/model-2026#from=%2Fmatematica%3Fyear%3D2026");
     fireEvent(window, new HashChangeEvent("hashchange"));
     expect((await props("subject")).backHref).toBe("/matematica?year=2026");
@@ -46,6 +46,7 @@ describe("cached exam navigation", () => {
     expect(await props("subject")).toMatchObject({
       backHref: "/matematica?year=2025&session=final",
       baremHref: `/exam/model-2026/barem#from=%2Fmatematica%3Fyear%3D2025%26session%3Dfinal&learningWorkspace=${workspaceId}&learningActivity=${activityId}`,
+      learningContext: { workspaceId, activityId },
     });
   });
 

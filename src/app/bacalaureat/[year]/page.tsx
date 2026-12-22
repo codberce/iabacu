@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { subjects as subjectCards } from "@/components/subject-picker";
-import { Bac2027Resources } from "@/components/bac-2027-resources";
 import { bacExams, bacYears } from "@/lib/exams";
 import {
   absoluteUrl,
@@ -43,12 +42,10 @@ export default async function BacYearPage({ params }: BacYearPageProps) {
   const yearExams = bacExams.filter((exam) => exam.year === year);
   const subjects = Object.entries(subjectSeo)
     .map(([slug, seo]) => {
-      const subjectCard = subjectCards.find((subject) => subject.id === slug);
-
       return {
         slug,
         seo,
-        accent: subjectCard?.accent ?? "border-zinc-200 bg-white text-zinc-950",
+        accent: subjectCards.find((subject) => subject.id === slug)?.accent ?? "border-zinc-200 bg-white",
         exams: yearExams.filter((exam) => exam.subject === slug),
       };
     })
@@ -101,14 +98,13 @@ export default async function BacYearPage({ params }: BacYearPageProps) {
             <h2 id="bac-subjects-title" className="text-2xl font-semibold tracking-[-0.03em]">Materii</h2>
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {subjects.map(({ slug, seo, exams, accent }) => (
-                <Link key={slug} href={`/${slug}?year=${year}`} className={`group border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${accent}`}>
+                <Link key={slug} href={`/${slug}?year=${year}`} className={`border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${accent}`}>
                   <span className="text-lg font-semibold">{seo.shortName}</span>
-                  <span className="mt-2 block text-sm leading-6 text-current/70">{exams.length} variante</span>
+                  <span className="mt-2 block text-sm leading-6 text-current/80">{exams.length === 1 ? "O variantă" : `${exams.length} variante`}</span>
                 </Link>
               ))}
             </div>
           </section>
-          {year === 2027 && <Bac2027Resources />}
         </div>
       </main>
     </>

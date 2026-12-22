@@ -54,7 +54,7 @@ export function OlympiadSubjectPicker() {
   return (
     <main className="min-h-[calc(100vh-3.5rem)] bg-[#f7f8f5] text-zinc-950">
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
-        <header className="max-w-3xl border-b border-zinc-200/80 pb-7">
+        <header className="border-b border-zinc-200/80 pb-7">
           <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
             Olimpiade
           </h1>
@@ -62,14 +62,14 @@ export function OlympiadSubjectPicker() {
 
         <div className="pt-7">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {olympiadSubjects.map((subject) => {
+            {olympiadSubjects.toSorted((a, b) => a.name.localeCompare(b.name, "ro")).map((subject) => {
               const Icon = subjectIcons[subject.id];
 
               return (
                 <Link
                   key={subject.id}
                   href={subject.path}
-                  className={`group flex min-h-24 flex-col justify-between border p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 sm:min-h-28 sm:p-4 ${subject.accent}`}
+                  className={`group flex min-h-24 flex-col justify-between border p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-28 sm:p-4 ${subject.accent}`}
                 >
                   <span className="flex items-start justify-between gap-3">
                     <Icon

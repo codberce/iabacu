@@ -1,9 +1,8 @@
 import rawBacIndex from "@/data/bac-index.json";
-import { bacPdfUrl } from "@/lib/bac-assets";
 import { documentAssetObjectKey } from "@/lib/document-assets";
 import { isPlaceholderSha256, type ExamDocumentKind } from "@/lib/document-integrity";
-import { examSchema, type Exam } from "@/lib/schemas";
-import { z } from "zod";
+import { bacExams, getCanonicalExamId } from "@/lib/exams";
+import type { Exam } from "@/lib/schemas";
 
 export type BacIndexDocumentTuple = [
   id: string,
@@ -49,63 +48,12 @@ type BacIndex = {
 
 const index = rawBacIndex as unknown as BacIndex;
 
-function copyPath(copy: BacIndexDocumentTuple) {
-  return bacPdfUrl(copy[1], copy[4], index.assetBaseUrl ?? undefined);
-}
+// The generated migration snapshot predates the 2027 models and includes
+// retired IDs. Keep this compatibility export on the active catalog, using
+// the snapshot only for migration provenance and explicit upload metadata.
+export { bacExams as indexedBacExams };
 
-export const indexedBacExams: Exam[] = z.array(examSchema).parse(
-  index.exams.map((tuple) => {
-    const [
-      id,
-      subject,
-      year,
-      order,
-      profile,
-      language,
-      sessionType,
-      sessionLabel,
-      dateLabel,
-      title,
-      contextPath,
-      durationMinutes,
-      format,
-      subjectDocument,
-      rubricDocument,
-    ] = tuple;
-    return {
-      id,
-      subject,
-      year,
-      order,
-      profile,
-      language,
-      sessionType,
-      sessionLabel,
-      dateLabel,
-      title,
-      contextPath,
-      durationMinutes,
-      format,
-      examPdfPath: copyPath(subjectDocument),
-      baremPdfPath: copyPath(rubricDocument),
-      sourceKind:
-        subjectDocument[2] === "ministry" &&
-        rubricDocument[2] === "ministry"
-          ? "ministry"
-          : "vetted-mirror",
-      sourceUrl: subjectDocument[3],
-      baremSourceUrl: rubricDocument[3],
-      sha256: {
-        exam: subjectDocument[1],
-        barem: rubricDocument[1],
-      },
-      verification: {
-        subject: subjectDocument[5],
-        barem: rubricDocument[5],
-      },
-    } satisfies Exam;
-  }),
-);
+const copiesById = new Map(index.exams.map((tuple) => [tuple[0], tuple]));
 
 export const bacArchiveGeneratedAt = index.generatedAt;
 
@@ -114,20 +62,23 @@ export const generatedExamAliases: Readonly<Record<string, string>> =
     index.aliases.map((alias) => [alias.fromId, alias.canonicalId]),
   );
 
-/**
- * Returns the immutable object key (e.g. `bac/text/<sha256>.txt`) for the
- * extracted text asset of a Bac exam document, or `undefined` when the exam is
- * still served through the legacy proxy (no verified SHA-256, archive exams).
- * Callers must treat `undefined` as "no immutable text asset; do not scan the
- * legacy proxy path", which is the whole point of the generated archive IDs.
- */
+/** A PDF checksum alone says nothing about whether extracted text was uploaded. */
 export function bacTextObjectKey(
   examId: string,
   role: ExamDocumentKind,
 ): string | undefined {
-  const exam = indexedBacExams.find((candidate) => candidate.id === examId);
-  if (!exam) return undefined;
-  const sha256 = role === "subject" ? exam.sha256.exam : exam.sha256.barem;
-  if (isPlaceholderSha256(sha256)) return undefined;
-  return documentAssetObjectKey("bac", sha256, "text");
+  const id = getCanonicalExamId(examId);
+  const tuple = copiesById.get(id);
+  if (!tuple) return undefined;
+  const copy = role === "subject" ? tuple[13] : tuple[14];
+  const [, sha256, , , , verification, key] = copy;
+  if (!key || verification === "verification-pending" || isPlaceholderSha256(sha256)) {
+    return undefined;
+  }
+  const current = bacExams.find((exam) => exam.id === id);
+  const activeHash = role === "subject" ? current?.sha256.exam : current?.sha256.barem;
+  if (activeHash !== sha256 || key !== documentAssetObjectKey("bac", sha256, "text")) {
+    return undefined;
+  }
+  return key;
 }

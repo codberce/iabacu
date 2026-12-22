@@ -1,0 +1,103 @@
+[
+  {
+    "examId": "romana-2024-simulation-simulare-nationala",
+    "reportTitle": "Analiza rezultatelor pe subiecte la simularea probelor scrise ale examenului național de bacalaureat – 2024",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2024,
+    "sourceUrl": "https://www.edu.ro/sites/default/files/Analiza_rezultate_simulare_bacalaureat24_CNPEE.pdf",
+    "pageRef": "PDF, pp. 8–10",
+    "scopeNote": "Simularea din martie, română, varianta pentru real, tehnologic și vocațional fără profilul pedagogic.",
+    "findings": [
+      "Pentru I.A, raportul propune exerciții de identificare a sensului cuvintelor în context.",
+      "Pentru I.B, recomandă formularea unei opinii și verificarea legăturii dintre opinie și argumente."
+    ]
+  },
+  {
+    "examId": "bac-2024-simulation-simulare-nationala",
+    "reportTitle": "Analiza rezultatelor pe subiecte la simularea probelor scrise ale examenului național de bacalaureat – 2024",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2024,
+    "sourceUrl": "https://www.edu.ro/sites/default/files/Analiza_rezultate_simulare_bacalaureat24_CNPEE.pdf",
+    "pageRef": "PDF, pp. 28–34",
+    "scopeNote": "Simularea din martie, matematică, programa M_mate-info.",
+    "findings": [
+      "La probabilități, raportul propune exerciții de numărare separată a cazurilor posibile și favorabile.",
+      "La geometrie, recomandă trecerea de la reprezentarea grafică a punctelor și vectorilor la descrierea prin coordonate."
+    ]
+  },
+  {
+    "examId": "fizica-2024-simulation",
+    "reportTitle": "Analiza rezultatelor pe subiecte la simularea probelor scrise ale examenului național de bacalaureat – 2024",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2024,
+    "sourceUrl": "https://www.edu.ro/sites/default/files/Analiza_rezultate_simulare_bacalaureat24_CNPEE.pdf",
+    "pageRef": "PDF, pp. 115–116",
+    "scopeNote": "Simularea din martie, fizică, profil real sau militar, modulul A, mecanică.",
+    "findings": [
+      "La primul item, analiza leagă răspunsurile greșite de aplicarea legii lui Hooke și recomandă exerciții de proporționalitate.",
+      "Pentru itemul 4, raportul propune studierea mișcării prin metoda energetică."
+    ]
+  },
+  {
+    "examId": "informatica-2024-simulation-simulare-nationala",
+    "reportTitle": "Analiza rezultatelor pe subiecte la simularea probelor scrise ale examenului național de bacalaureat – 2024",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2024,
+    "sourceUrl": "https://www.edu.ro/sites/default/files/Analiza_rezultate_simulare_bacalaureat24_CNPEE.pdf",
+    "pageRef": "PDF, pp. 92–94",
+    "scopeNote": "Simularea din martie, informatică, matematică-informatică. Secțiunea include C/C++ și Pascal.",
+    "findings": [
+      "La subiectul I, raportul recomandă evaluarea expresiilor cu operatori de priorități diferite și urmărirea apelurilor recursive până la revenire."
+    ]
+  },
+  {
+    "examId": "en-romana-2026-simulation-nationala-martie",
+    "reportTitle": "Simulare EN 2026 – Analiza ratei de răspuns pe itemi – Limba și literatura română",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2026,
+    "sourceUrl": "https://www.edu.ro/sites/default/files/Analiza_itemi_Simulare_LLRO_2026.pdf",
+    "pageRef": "PDF, pp. 3–5",
+    "scopeNote": "Date naționale publicate de Ministerul Educației și Cercetării pentru simularea din martie, clasa a VIII-a.",
+    "findings": [
+      "La I.A.9, graficele disting identificarea unei valori de prezentarea valorii comune celor două texte.",
+      "La subiectul al II-lea sunt prezentate separat punctajele pentru conținutul și redactarea compunerii."
+    ]
+  },
+  {
+    "examId": "en-matematica-2026-simulation-nationala-martie",
+    "reportTitle": "Simulare EN 2026 – Analiza ratei de răspuns pe itemi, proba de matematică",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2026,
+    "sourceUrl": "https://www.edu.ro/sites/default/files/Analiza_itemi_Simulare_matematica_2026.pdf",
+    "pageRef": "PDF, pp. 1–4",
+    "scopeNote": "Date naționale publicate de Ministerul Educației și Cercetării pentru simularea din martie, clasa a VIII-a.",
+    "findings": [
+      "Pentru subiectele I și II, graficele arată distribuția răspunsurilor pe variante.",
+      "Pentru subiectul III, punctajele sunt defalcate pe subpuncte și pe problemă."
+    ]
+  },
+  {
+    "examId": "en-romana-2026-final-03",
+    "reportTitle": "Evaluarea Națională 2026 – Rezultate după contestații",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2026,
+    "sourceUrl": "https://edu.ro/sites/default/files/2026-07/08_07_2026_Dosar_presa_ENVIII_2026_rezultate_finale.pdf",
+    "pageRef": "PDF, pp. 12, 15–16",
+    "scopeNote": "Sinteza Ministerului Educației și Cercetării pentru proba de română din iunie. Datele privesc întreaga probă, fără defalcare pe variante sau itemi.",
+    "findings": [
+      "Raportul prezintă distribuția notelor pe județe și compară intervalele de note din 2011 până în 2026."
+    ]
+  },
+  {
+    "examId": "en-matematica-2026-final-01",
+    "reportTitle": "Evaluarea Națională 2026 – Rezultate după contestații",
+    "issuer": "CNPEE / Ministerul Educației",
+    "reportYear": 2026,
+    "sourceUrl": "https://edu.ro/sites/default/files/2026-07/08_07_2026_Dosar_presa_ENVIII_2026_rezultate_finale.pdf",
+    "pageRef": "PDF, pp. 13, 17–18",
+    "scopeNote": "Sinteza Ministerului Educației și Cercetării pentru proba de matematică din iunie. Datele privesc întreaga probă, fără defalcare pe variante sau itemi.",
+    "findings": [
+      "Raportul prezintă distribuția notelor pe județe și compară intervalele de note din 2011 până în 2026."
+    ]
+  }
+]

@@ -1,10 +1,13 @@
 import { saveWorkspace, workspaceGradeSchema, writeWorkspace } from "@/lib/workspace-store";
 import { saveGradingAttempt } from "@/lib/attempts";
+import type { GradingStage } from "@/lib/grading-progress";
 import type { GradeResult } from "@/lib/schemas";
 import { workImageCompressionTarget } from "@/lib/work-image-quality";
 
 export type GradingSession = {
-  status: "running" | "done" | "error";
+  status: "running" | "done" | "error" | "aborted";
+  running: boolean;
+  stage?: GradingStage;
   startedAt: number;
   imageCount: number;
   result?: GradeResult;
@@ -18,6 +21,7 @@ type Session = GradingSession & {
   files: File[];
   examId: string;
   userId: string | null;
+  learningContext?: { workspaceId: string; activityId: string };
 };
 
 const sessions = new Map<string, Session>();
@@ -30,7 +34,9 @@ function notify(examId: string) {
 function patch(session: Session, update: Partial<Session>) {
   if (sessions.get(session.examId)?.controller !== session.controller) return;
   const active = sessions.get(session.examId)!;
-  sessions.set(session.examId, { ...active, ...update });
+  const next = { ...active, ...update };
+  next.running = next.status === "running";
+  sessions.set(session.examId, next);
   notify(session.examId);
 }
 
@@ -72,19 +78,26 @@ async function run(session: Session) {
     const compressed = await Promise.all(
       session.files.map((file) => compress(file, workImageCompressionTarget(session.files.length))),
     );
+    if (session.controller.signal.aborted) return;
+    patch(session, { stage: "grading" });
     const formData = new FormData();
     formData.append("examId", session.examId);
+    if (session.learningContext) {
+      formData.append("learningWorkspaceId", session.learningContext.workspaceId);
+      formData.append("learningActivityId", session.learningContext.activityId);
+    }
     compressed.forEach((file) => formData.append("work", file, file.name));
     const response = await fetch("/api/grade", {
       method: "POST", body: formData, signal: session.controller.signal,
     });
     const body = await response.json().catch(() => ({}));
+    if (session.controller.signal.aborted) return;
     if (!response.ok) throw new Error(body.error ?? "Corectarea a eșuat.");
     const grade = workspaceGradeSchema.parse({
       result: body.result, imageCount: session.files.length, updatedAt: new Date().toISOString(),
     });
     patch(session, {
-      status: "done", result: grade.result, updatedAt: grade.updatedAt,
+      status: "done", stage: "done", result: grade.result, updatedAt: grade.updatedAt,
       remaining: response.headers.get("x-ai-remaining"),
     });
     writeWorkspace(session.examId, session.userId, { grade });
@@ -93,8 +106,12 @@ async function run(session: Session) {
       saveGradingAttempt(session.examId, grade.result, grade.updatedAt);
     }
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") return;
-    patch(session, { status: "error", error: error instanceof Error ? error.message : "Corectarea a eșuat." });
+    if (session.controller.signal.aborted) return;
+    if (error instanceof DOMException && error.name === "AbortError") {
+      patch(session, { status: "aborted", stage: undefined });
+      return;
+    }
+    patch(session, { status: "error", stage: undefined, error: error instanceof Error ? error.message : "Corectarea a eșuat." });
   }
 }
 
@@ -109,12 +126,19 @@ export function subscribeGradingSession(examId: string, listener: () => void) {
   return () => set.delete(listener);
 }
 
-export function startGradingSession(input: { examId: string; files: File[]; userId: string | null }) {
+export function startGradingSession(input: {
+  examId: string;
+  files: File[];
+  userId: string | null;
+  learningContext?: { workspaceId: string; activityId: string };
+}) {
   const previous = sessions.get(input.examId);
   if (previous?.status === "running") previous.controller.abort();
   const session: Session = {
     examId: input.examId, files: input.files, userId: input.userId,
-    controller: new AbortController(), status: "running", startedAt: Date.now(), imageCount: input.files.length,
+    learningContext: input.learningContext,
+    controller: new AbortController(), status: "running", running: true, stage: "preparing",
+    startedAt: Date.now(), imageCount: input.files.length,
   };
   sessions.set(input.examId, session);
   notify(input.examId);
@@ -122,7 +146,10 @@ export function startGradingSession(input: { examId: string; files: File[]; user
 }
 
 export function stopGradingSession(examId: string) {
-  sessions.get(examId)?.controller.abort();
+  const session = sessions.get(examId);
+  if (!session?.running) return;
+  session.controller.abort();
+  patch(session, { status: "aborted", stage: undefined, files: [] });
 }
 
 export function dismissGradingSession(examId: string) {

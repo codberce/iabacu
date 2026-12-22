@@ -1,12 +1,16 @@
+import { quarantineForTest } from "@/test/quarantine";
 import { describe, expect, it } from "vitest";
 import {
   capabilitiesForDocuments,
   capabilitiesForExam,
   documentVerificationLabel,
   examDocumentVerificationStatus,
+  examViewModel,
+  getRubricMismatchReason,
   isPlaceholderSha256,
   ZERO_SHA256,
 } from "@/lib/document-integrity";
+import { getExamById } from "@/lib/exams";
 import type { Exam } from "@/lib/schemas";
 
 const exam: Exam = {
@@ -75,6 +79,9 @@ describe("document integrity", () => {
       canViewSubject: false,
       canViewRubric: false,
       canCompare: false,
+      rubricMismatch: false,
+      canGrade: false,
+      canBaremChat: false,
       canUseAiGrading: false,
       canUseRubricAssistant: false,
     });
@@ -94,9 +101,42 @@ describe("document integrity", () => {
     });
   });
 
+  it.each([
+    "informatica-2025-reserve-rezerva-iunie-iulie",
+    "en-matematica-2018-model-1175",
+  ])("restores comparison and grading for the corrected pair %s", (id) => {
+    const paper = getExamById(id)!;
+    expect(getRubricMismatchReason(paper.id)).toBeUndefined();
+    expect(capabilitiesForExam(paper)).toMatchObject({
+      canCompare: true, rubricMismatch: false, canGrade: true, canBaremChat: true,
+      canUseAiGrading: true, canUseRubricAssistant: true,
+    });
+  });
+
+  it("quarantines a wrong rubric while keeping both PDFs accessible", () => {
+    const paper = { ...exam, id: quarantineForTest() };
+    expect(getRubricMismatchReason(paper.id)).toBe("Barem nepotrivit.");
+    const capabilities = capabilitiesForExam(paper);
+    expect(capabilities).toMatchObject({
+      canViewSubject: true,
+      canViewRubric: true,
+      canCompare: false,
+      rubricMismatch: true,
+      canGrade: false,
+      canBaremChat: false,
+      canUseAiGrading: false,
+      canUseRubricAssistant: false,
+    });
+    expect(examViewModel(paper).capabilities).toEqual(capabilities);
+  });
+
   it("requires two distinct verified documents for AI capabilities", () => {
+    expect(getRubricMismatchReason(exam.id)).toBeUndefined();
     expect(capabilitiesForExam(exam)).toMatchObject({
       canCompare: true,
+      rubricMismatch: false,
+      canGrade: true,
+      canBaremChat: true,
       canUseAiGrading: true,
       canUseRubricAssistant: true,
     });

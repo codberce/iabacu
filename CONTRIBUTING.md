@@ -19,23 +19,24 @@ original terms, as explained in [THIRD_PARTY_CONTENT.md](THIRD_PARTY_CONTENT.md)
 
 ## Development setup
 
-Install Node.js 22 or newer, then run:
+Install Node.js 22 or newer and pnpm 11.3.0, then run:
 
 ```bash
-npx --yes pnpm@11.3.0 install --frozen-lockfile
+corepack enable
+pnpm install --frozen-lockfile
 cp .env.example .env.local
-npx --yes pnpm@11.3.0 dev
+pnpm dev
 ```
 
-No credentials are required to run the site. Environment variables are needed
-only for the optional AI provider. Never commit an environment file,
-credential, production export, or user data.
+No credentials are required to work on the public archive and most UI. Add only
+the variables needed for the optional integration you are changing. Never
+commit an environment file, credential, production export, or user data.
 
 Important areas of the repository:
 
 - `src/app`: pages and API routes.
 - `src/components`: user-interface components and their tests.
-- `src/lib`: local persistence, AI helpers, archive helpers, and shared logic.
+- `src/lib`: data access, AI usage, archive helpers, and shared logic.
 - `src/data`: provenance manifests, generated indexes, and extracted text.
 - `scripts`: import, migration, validation, and archive-health tools.
 - `public/exams`: locally served Bac PDFs.
@@ -66,14 +67,16 @@ baseline is:
 pnpm lint
 pnpm test
 pnpm validate:exams
+pnpm check:bac-index
 pnpm validate:olympiad
 pnpm check:olympiad-index
 pnpm check:links:internal
 pnpm build
 ```
 
-The same checks run in GitHub Actions. Import commands may access the original
-document sources and are not required for ordinary code contributions.
+The same checks run in GitHub Actions. Some archive maintenance commands use
+the network or Cloudflare credentials and are not required for ordinary code
+contributions.
 
 ## Pull requests
 

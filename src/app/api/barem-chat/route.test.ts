@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exams } from "@/lib/exams";
+import * as catalog from "@/lib/exams";
 
 vi.mock("@/lib/ai-usage", () => ({
   claimAiUsage: vi.fn(async () => ({
@@ -18,7 +19,7 @@ vi.mock("@/lib/ai-usage", () => ({
 }));
 
 import { POST } from "./route";
-import { releaseAiUsage } from "@/lib/ai-usage";
+import { claimAiUsage, releaseAiUsage } from "@/lib/ai-usage";
 
 function setValidEnv() {
   vi.stubEnv("AI_PROVIDER_API_KEY", "test-key");
@@ -46,11 +47,27 @@ describe.skipIf(exams.length === 0)("barem chat API route", () => {
     vi.restoreAllMocks();
   });
 
+  it("rejects a rubric identical to the question paper before claiming usage", async () => {
+    vi.spyOn(catalog, "getExamById").mockReturnValueOnce({
+      ...exams[0], baremPdfPath: exams[0].examPdfPath,
+    });
+    const response = await POST(chatRequest({
+      examId: exams[0].id,
+      messages: [{ role: "user", content: "Explică problema 1." }],
+    }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain("baremul");
+    expect(claimAiUsage).not.toHaveBeenCalled();
+  });
+
   it("returns a model explanation for a valid request", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         Response.json({
+          model: "actual-chat-model",
+          usage: { input_tokens: 120, output_tokens: 31 },
           content: [{ type: "text", text: "Explicatie clara." }],
         }),
       ),
@@ -64,6 +81,10 @@ describe.skipIf(exams.length === 0)("barem chat API route", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(log).toHaveBeenCalledWith("ai_request", expect.objectContaining({
+      model: "actual-chat-model", outcome: "success", imageCount: 0,
+      inputTokens: 120, outputTokens: 31,
+    }));
     await expect(response.json()).resolves.toEqual({
       message: "Explicatie clara.",
     });
@@ -107,7 +128,7 @@ describe.skipIf(exams.length === 0)("barem chat API route", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Serviciul AI nu a putut genera explicația. Încearcă din nou.",
     });
-    expect(releaseAiUsage).toHaveBeenCalledWith("question");
+    expect(releaseAiUsage).toHaveBeenCalledWith("question", expect.any(Object));
   });
 
   it("fails fast when env is missing", async () => {

@@ -1,5 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPlatformArchive, platformArchivePath } from "@/lib/competitions";
 import { PlatformArchive } from "./platform-archive";
 
@@ -89,7 +89,8 @@ describe("PlatformArchive", () => {
 
     const firstCard = screen.getByText(firstTask.sessionLabel).closest("article");
     expect(firstCard).not.toBeNull();
-    expect(within(firstCard!).getByRole("link", { name: "Deschide proba" })).toHaveAttribute(
+    expect(within(firstCard!).getAllByRole("link")).toHaveLength(1);
+    expect(within(firstCard!).getByRole("link", { name: (label) => label.startsWith(firstTask.sessionLabel) })).toHaveAttribute(
       "href",
       `/exam/${firstTask.id}#from=${encodeURIComponent(returnPath)}`,
     );
@@ -97,9 +98,9 @@ describe("PlatformArchive", () => {
 
   it("preserves the active grade in the class navigation", () => {
     render(<PlatformArchive olympiadSubject="informatica" grade={9} />);
-    expect(screen.queryByRole("link", { name: "Clasa a 9-a" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Clasa a IX-a" })).not.toBeInTheDocument();
     const clasa = screen.getByRole("navigation", { name: "Clase" });
-    expect(within(clasa).getByRole("link", { name: "Clasa a 10-a" })).toHaveAttribute(
+    expect(within(clasa).getByRole("link", { name: "Clasa a X-a" })).toHaveAttribute(
       "href",
       "/olimpiade/olimpiada-de-informatica?clasa=10",
     );
@@ -119,11 +120,14 @@ describe("PlatformArchive", () => {
     expect(form).not.toBeNull();
     const formScope = form as HTMLFormElement;
     expect(formScope.method).toBe("get");
+    const submit = vi.spyOn(formScope, "requestSubmit").mockImplementation(() => {});
     expect(formScope.querySelector("select[name=etapa]")).toHaveValue("judeteana");
     expect(formScope.querySelector("select[name=an]")).toHaveValue("2024");
     expect(formScope.querySelector("input[name=q]")).toHaveValue("kilonova");
     expect(screen.getByRole("option", { name: "Toți anii" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Toate etapele" })).toBeInTheDocument();
+    fireEvent.change(formScope.querySelector("select[name=an]")!, { target: { value: "all" } });
+    expect(submit).toHaveBeenCalledOnce();
   });
 
   it("emits JSON-LD scoped to the current page only", () => {

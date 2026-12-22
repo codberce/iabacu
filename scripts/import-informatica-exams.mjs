@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkedPairHashes, corrections } from "./rubric-corrections.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -181,10 +181,6 @@ function extractPdfText(pdfPath) {
   }
 }
 
-function sha256(buffer) {
-  return createHash("sha256").update(buffer).digest("hex");
-}
-
 async function buildExam(source, index) {
   const label = sessionLabel(source.sessionType);
   const id = `informatica-${source.year}-${slugify(`${source.sessionType}-${label}`)}`;
@@ -193,11 +189,15 @@ async function buildExam(source, index) {
   const baremFile = `${id}-barem.pdf`;
   const subjectPath = path.join(yearDir, subjectFile);
   const baremPath = path.join(yearDir, baremFile);
-  const urls = await resolvePdfUrls(source);
+  const correction = corrections[id];
+  const urls = correction
+    ? { subjectUrl: correction.sourceUrl, baremUrl: correction.baremSourceUrl }
+    : await resolvePdfUrls(source);
   const [subjectBytes, baremBytes] = await Promise.all([
-    fetchBuffer(urls.subjectDownloadUrl),
-    fetchBuffer(urls.baremDownloadUrl),
+    fetchBuffer(urls.subjectDownloadUrl ?? urls.subjectUrl),
+    fetchBuffer(urls.baremDownloadUrl ?? urls.baremUrl),
   ]);
+  const sha256 = checkedPairHashes(id, subjectBytes, baremBytes);
 
   await mkdir(yearDir, { recursive: true });
   await Promise.all([
@@ -237,10 +237,7 @@ async function buildExam(source, index) {
     sourceKind: "vetted-mirror",
     sourceUrl: urls.subjectUrl,
     baremSourceUrl: urls.baremUrl,
-    sha256: {
-      exam: sha256(subjectBytes),
-      barem: sha256(baremBytes),
-    },
+    sha256,
   };
 }
 
@@ -260,9 +257,6 @@ async function main() {
       sessionOrder.indexOf(a.sessionType) -
         sessionOrder.indexOf(b.sessionType),
   );
-
-  await rm(publicRoot, { recursive: true, force: true });
-  await rm(textRoot, { recursive: true, force: true });
 
   const exams = [];
   for (const source of discovered) {

@@ -30,6 +30,7 @@ function coreEntries(): SitemapEntry[] {
     { loc: siteUrl, lastmod: siteContentUpdatedAt, changefreq: "weekly", priority: 1 },
     { loc: absoluteUrl("/despre"), lastmod: siteContentUpdatedAt, changefreq: "monthly", priority: 0.6 },
     { loc: absoluteUrl("/metodologie"), lastmod: siteContentUpdatedAt, changefreq: "monthly", priority: 0.6 },
+    { loc: absoluteUrl("/arhiva/verificare"), lastmod: siteContentUpdatedAt, changefreq: "weekly", priority: 0.6 },
     { loc: absoluteUrl("/bacalaureat"), lastmod: siteContentUpdatedAt, changefreq: "weekly", priority: 0.9 },
     { loc: absoluteUrl("/evaluare-nationala"), lastmod: siteContentUpdatedAt, changefreq: "weekly", priority: 0.9 },
     { loc: absoluteUrl("/evaluare-nationala/romana"), lastmod: siteContentUpdatedAt, changefreq: "weekly", priority: 0.8 },

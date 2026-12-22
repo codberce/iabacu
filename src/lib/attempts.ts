@@ -52,9 +52,11 @@ export function parseAttemptStore(value: string | null): AttemptStore {
     const store = attemptStoreSchema.safeParse(parsed);
     if (store.success) return store.data;
 
-    if (Array.isArray(parsed)) {
+    // Keep valid records if one entry in a legacy array or v1 cache is corrupt.
+    const records = parsed?.version === 1 ? parsed.attempts : parsed;
+    if (Array.isArray(records)) {
       const attempts: AttemptRecord[] = [];
-      for (const item of parsed) {
+      for (const item of records) {
         const attempt = attemptRecordSchema.safeParse(item);
         if (attempt.success) attempts.push(attempt.data);
       }
@@ -68,9 +70,14 @@ export function parseAttemptStore(value: string | null): AttemptStore {
 }
 
 export function loadAttemptStore(storage?: BrowserStorage): AttemptStore {
-  const target = getStorage(storage);
-  if (!target) return emptyStore;
-  return parseAttemptStore(target.getItem(activeStorageKey(target)));
+  try {
+    const target = getStorage(storage);
+    if (!target) return emptyStore;
+    return parseAttemptStore(target.getItem(activeStorageKey(target)));
+  } catch {
+    // A browser that blocks local storage should still be able to show the paper.
+    return emptyStore;
+  }
 }
 
 export function loadAttempts(storage?: BrowserStorage): AttemptRecord[] {
@@ -187,6 +194,41 @@ export function saveGradingAttempt(
   );
 }
 
+type ManualAttemptInput = {
+  examId: string;
+  score: number;
+  maxScore?: number;
+  durationSec?: number;
+  note?: string;
+};
+
+export function recordManualAttempt(
+  { examId, score, maxScore = 100, durationSec, note }: ManualAttemptInput,
+  storage?: BrowserStorage,
+): AttemptStore {
+  return saveAttemptRecord(
+    {
+      id: `manual:${examId}`,
+      examId,
+      source: "manual",
+      createdAt: new Date().toISOString(),
+      score,
+      maxScore,
+      durationSec,
+      note: note?.trim() || undefined,
+    },
+    storage,
+  );
+}
+
+// AI scores are grades out of 10. Keep manual points intact in storage and
+// convert only when comparing attempts or applying grade thresholds.
+export function attemptGrade(attempt: AttemptRecord): number {
+  return attempt.source === "manual"
+    ? (attempt.score / attempt.maxScore) * 10
+    : attempt.score;
+}
+
 export function bestScoreForExam(
   examId: string,
   attempts: AttemptRecord[],
@@ -194,8 +236,7 @@ export function bestScoreForExam(
   return attempts
     .filter((attempt) => attempt.examId === examId)
     .reduce<number | undefined>(
-      (best, attempt) =>
-        best == null ? attempt.score : Math.max(best, attempt.score),
+      (best, attempt) => Math.max(best ?? 0, attemptGrade(attempt)),
       undefined,
     );
 }

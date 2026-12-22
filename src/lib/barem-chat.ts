@@ -1,3 +1,5 @@
+import { getOlympiadSubject } from "@/lib/olympiad-subjects";
+import { splitContextPages } from "@/lib/page-grounded-context";
 import type { Exam } from "@/lib/schemas";
 import { z } from "zod";
 import type { ExtractedExamContext } from "@/lib/grading";
@@ -17,7 +19,7 @@ export const baremChatMessageSchema = z.discriminatedUnion("role", [
   }),
 ]);
 
-const maxConversationCharacters = 24000;
+export const maxConversationCharacters = 24000;
 
 export const baremChatRequestSchema = z
   .object({
@@ -89,22 +91,18 @@ type QuestionTarget = {
 };
 
 const relevantFragmentSeparator = "\n\n--- fragment relevant ---\n\n";
-const pageSeparatorPattern = /\n\s*--- page ---\s*\n/g;
 
 function targetFromQuestion(question: string): QuestionTarget {
   const normalized = question.toLocaleLowerCase("ro");
-  let subject: QuestionTarget["subject"];
+  const heading = normalized.match(
+    /\b(?:subiect(?:ul)?\s*(?:al\s+)?(i{1,3}|[1-3])\b(?:\s*-\s*lea)?|(i{1,3})(?=\s*\.\s*\d))/,
+  );
+  const numeral = heading?.[1] ?? heading?.[2];
+  const subjects: Record<string, QuestionTarget["subject"]> = {
+    "1": "I", "2": "II", "3": "III", i: "I", ii: "II", iii: "III",
+  };
+  const subject = numeral ? subjects[numeral] : undefined;
   let topic: QuestionTarget["topic"];
-
-  if (/\b(subiectul|subiect)\s*(i|1)\b/.test(normalized)) {
-    subject = "I";
-  }
-  if (/\b(subiectul|subiect)\s*(ii|2)\b/.test(normalized)) {
-    subject = "II";
-  }
-  if (/\b(subiectul|subiect)\s*(iii|3)\b/.test(normalized)) {
-    subject = "III";
-  }
 
   if (/(?:mecanic[ăa]|cinematic[ăa]|dinamic[ăa])/u.test(normalized)) {
     topic = "A";
@@ -127,9 +125,9 @@ function targetFromQuestion(question: string): QuestionTarget {
     /\b(?:itemul|exerci[țt]iul|ex\.?|problema|punctul)\s*(?:nr\.?\s*)?(\d{1,2})(?:\s*[.)-]?\s*([abc]))?\b/,
   );
   const compactItem = normalized.match(/\b(\d{1,2})\s*[.)]\s*([abc])\b/);
-  const subjectItem = subject
-    ? normalized.match(
-        /\b(?:subiectul|subiect)\s*(?:i{1,3}|[1-3])\s*[,;:\-]?\s*(\d{1,2})(?:\s*[.)-]?\s*([abc]))?\b/,
+  const subjectItem = heading
+    ? normalized.slice(heading.index! + heading[0].length).match(
+        /^\s*[.,;:\-]?\s*(\d{1,2})(?:\s*[.)-]?\s*([abc]))?\b/,
       )
     : null;
   const ordinalItem = normalized.match(
@@ -159,27 +157,22 @@ function hasTarget(target: QuestionTarget) {
 }
 
 function targetFromConversation(messages: BaremChatMessage[]): QuestionTarget {
-  const userQuestions = messages
-    .filter((message) => message.role === "user")
-    .map((message) => targetFromQuestion(message.content));
-  const latest = userQuestions.at(-1) ?? {};
-
-  if (latest.subject || latest.topic) return latest;
-
-  for (let index = userQuestions.length - 2; index >= 0; index -= 1) {
-    const previous = userQuestions[index];
-    if (!hasTarget(previous)) continue;
-
-    if (!hasTarget(latest)) return previous;
-    return {
-      subject: previous.subject,
-      item: latest.item ?? previous.item,
-      letter: latest.letter ?? (latest.item ? undefined : previous.letter),
-      topic: previous.topic,
-    };
+  let target: QuestionTarget = {};
+  for (const message of messages) {
+    if (message.role !== "user") continue;
+    const latest = targetFromQuestion(message.content);
+    if (!hasTarget(latest)) continue;
+    if (latest.subject || latest.topic) {
+      target = latest;
+    } else {
+      target = {
+        ...target,
+        item: latest.item ?? target.item,
+        letter: latest.letter ?? (latest.item ? undefined : target.letter),
+      };
+    }
   }
-
-  return latest;
+  return target;
 }
 
 function targetTerms(target: QuestionTarget) {
@@ -194,7 +187,7 @@ function targetTerms(target: QuestionTarget) {
   if (target.item) {
     terms.push(`${target.item}.`);
     if (target.letter) {
-      terms.push(`${target.item}.${target.letter})`, `${target.letter})`);
+      terms.push(`${target.item}.${target.letter})`);
     }
   }
   if (target.topic === "A") terms.push("A. MECANICĂ");
@@ -263,18 +256,6 @@ function extractPhysicsSubjectSection(
   return text.slice(start, end === -1 ? undefined : end).trim();
 }
 
-function findFirst(text: string, needles: string[], fromIndex = 0) {
-  const lowerText = text.toLowerCase();
-  let found = -1;
-
-  for (const needle of needles) {
-    const index = lowerText.indexOf(needle.toLowerCase(), fromIndex);
-    if (index !== -1 && (found === -1 || index < found)) found = index;
-  }
-
-  return found;
-}
-
 function subjectHeadingPattern(
   subject: NonNullable<QuestionTarget["subject"]>,
 ) {
@@ -297,29 +278,42 @@ function extractSubjectSection(text: string, subject: QuestionTarget["subject"])
   return text.slice(start, next === -1 ? undefined : next).trim();
 }
 
-function itemNeedles(item: number, letter?: QuestionTarget["letter"]) {
-  if (letter) return [`${item}.${letter})`, `${item}.${letter}`, `${letter})`];
-  return [`${item}.`];
-}
-
-function nextItemNeedles(item: number, letter?: QuestionTarget["letter"]) {
-  if (letter) {
-    const nextLetter = letter === "a" ? "b" : letter === "b" ? "c" : undefined;
-    return [
-      ...(nextLetter ? [`${item}.${nextLetter})`, `${nextLetter})`] : []),
-      `${item + 1}.`,
-    ];
-  }
-
-  return [`${item + 1}.`];
-}
+// Numbered headers can carry a point value, a section prefix (I.1.) or
+// the first subpart (2.a). A bare b) has meaning only within its item.
+const itemHeader = /^[ \t]*(?:\d+[ \t]*p[ \t]*)?(?:I{1,3}\.[ \t]*)?(\d{1,2})\.(?!\d)/gim;
+const partHeader = /^[ \t]*(?:\d+[ \t]*p[ \t]*)?(?:\d{1,2}\.[ \t]*)?([a-d])[.)]/gim;
 
 function extractItemSection(section: string, item: number, letter?: QuestionTarget["letter"]) {
-  const start = findFirst(section, itemNeedles(item, letter));
-  if (start === -1) return "";
+  // Some PDF producers flatten the whole section onto one line.
+  const headers = [...section.matchAll(section.includes("\n")
+    ? itemHeader
+    : /(?<!\S)(\d{1,2})\.(?=[a-d][.)]|\s+\S)/gi,
+  )];
+  const index = headers.findIndex((header) => Number(header[1]) === item);
+  if (index < 0) return "";
 
-  const next = findFirst(section, nextItemNeedles(item, letter), start + 1);
-  return section.slice(start, next === -1 ? undefined : next).trim();
+  // A rubric can repeat the number on every subpart (2.a, 2.b, 2.c).
+  const next = headers.slice(index + 1).find((header) => Number(header[1]) !== item);
+  const block = section.slice(headers[index].index, next?.index).trim();
+  if (!letter) return block;
+
+  const parts = [...block.matchAll(block.includes("\n")
+    ? partHeader
+    : /(?<!\S)(?:\d{1,2}\.\s*)?([a-d])[.)](?=\s|$)/gi,
+  )];
+  const partIndex = parts.findIndex((part) => part[1].toLowerCase() === letter);
+  if (partIndex < 0) return block;
+  // PDF extraction places integral bounds and numerators on lines above
+  // the label. Keep these short, indented formula lines with their part.
+  const starts = parts.map(({ index }) => {
+    if (!/[∫\uf0f2]|\blim\b/.test(block.slice(index, index + 100))) return index;
+    const above = block.slice(0, index);
+    const formula = above.match(/(?:\n[ \t]{12,}[^\r\n]{1,60}){1,2}\r?\n$/);
+    return formula?.index ?? index;
+  });
+  const stem = block.slice(0, starts[0]).trim();
+  const part = block.slice(starts[partIndex], starts[partIndex + 1]).trim();
+  return [stem, part].filter(Boolean).join(relevantFragmentSeparator);
 }
 
 function extractFocusedText(
@@ -346,9 +340,11 @@ function extractFocusedText(
     const section = extractSubjectSection(text, target.subject);
     if (section && target.item) {
       const item = extractItemSection(section, target.item, target.letter);
-      if (item) return item.slice(0, focusedItemLimit);
+      return item.slice(0, focusedItemLimit);
     }
     if (section) return section.slice(0, focusedSectionLimit);
+    // Never use another section's same-numbered item as a substitute.
+    if (target.item) return "";
   }
 
   return extractSnippets(text, targetTerms(target), fallbackLimit);
@@ -375,21 +371,25 @@ function extractSnippets(text: string, terms: string[], fallbackLimit: number) {
     .slice(0, fallbackLimit);
 }
 
-function selectedPageNumbers(text: string, selectedText: string) {
-  const pages = text.split(pageSeparatorPattern).filter((page) => page.trim());
-  const fragments = selectedText
-    .split(relevantFragmentSeparator)
-    .map((fragment) => fragment.trim())
-    .filter(Boolean);
-  const selectedPages = new Set<number>();
-
-  for (const fragment of fragments) {
-    const marker = fragment.slice(0, Math.min(240, fragment.length));
-    const pageIndex = pages.findIndex((page) => page.includes(marker));
-    if (pageIndex !== -1) selectedPages.add(pageIndex + 1);
+function citationsForSelection(text: string, selectedText: string): BaremCitation[] {
+  const pages = splitContextPages(text);
+  const byPage = new Map<number, string[]>();
+  for (const fragment of selectedText.split(relevantFragmentSeparator)) {
+    for (const { text: piece } of splitContextPages(fragment)) {
+      const match = pages.find((page) => page.text.includes(piece));
+      if (!match) continue;
+      const texts = byPage.get(match.page) ?? [];
+      if (!texts.includes(piece)) texts.push(piece);
+      byPage.set(match.page, texts);
+    }
   }
+  return [...byPage.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([page, texts]) => ({ page, texts }));
+}
 
-  return [...selectedPages];
+function selectedPageNumbers(text: string, selectedText: string) {
+  return citationsForSelection(text, selectedText).map(({ page }) => page);
 }
 
 function targetLabel(target: QuestionTarget) {
@@ -475,37 +475,38 @@ export function baremChatCitations(
     baremFallbackLimit,
   );
 
-  const contextPages = context.baremText
-    .split(pageSeparatorPattern)
-    .filter((page) => page.trim());
-  if (contextPages.length === 0 || !selectedBaremText.trim()) return [];
+  return citationsForSelection(context.baremText, selectedBaremText);
+}
 
-  const byPage = new Map<number, string[]>();
-  const fragments = selectedBaremText
-    .split(relevantFragmentSeparator)
-    .map((fragment) => fragment.trim())
-    .filter(Boolean);
+const subjectNames: Record<Exam["subject"], string> = {
+  romana: "limba și literatura română",
+  matematica: "matematică",
+  istorie: "istorie",
+  biologie: "biologie",
+  chimie: "chimie",
+  fizica: "fizică",
+  geografie: "geografie",
+  informatica: "informatică",
+  logica: "logică și argumentare",
+  psihologie: "psihologie",
+  sociologie: "sociologie",
+  economie: "economie",
+  filosofie: "filosofie",
+};
 
-  for (const fragment of fragments) {
-    const pieces = fragment
-      .split(pageSeparatorPattern)
-      .map((piece) => piece.trim())
-      .filter(Boolean);
-    for (const piece of pieces) {
-      const marker = piece.slice(0, 240);
-      const pageIndex = contextPages.findIndex((page) =>
-        page.includes(marker),
-      );
-      if (pageIndex === -1) continue;
-      const texts = byPage.get(pageIndex + 1) ?? [];
-      if (!texts.includes(piece)) texts.push(piece);
-      byPage.set(pageIndex + 1, texts);
-    }
+export function isOlympiadExam(exam: Exam) {
+  if (exam.category) return exam.category === "olympiad";
+  return Boolean(exam.platform) || exam.id.startsWith("olimpiada-") || exam.id.startsWith("olympiad:");
+}
+
+export function examPromptLabel(exam: Exam) {
+  if (isOlympiadExam(exam)) {
+    const discipline = getOlympiadSubject(exam.olympiadSubject ?? exam.subject);
+    const name = discipline?.olympiadName ?? `Olimpiada de ${exam.olympiadSubject ?? subjectNames[exam.subject]}`;
+    return exam.profile.startsWith(name) ? exam.profile : `${name} (${exam.profile})`;
   }
-
-  return [...byPage.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([page, texts]) => ({ page, texts }));
+  const category = exam.category === "evaluare-nationala" ? "Evaluarea Națională" : "Bacalaureat";
+  return `${category} la ${subjectNames[exam.subject]} (${exam.profile})`;
 }
 
 export function buildBaremChatPrompt(
@@ -514,24 +515,8 @@ export function buildBaremChatPrompt(
   messages: BaremChatMessage[] = [],
 ): string {
   const selectedContext = selectBaremChatContext(context, messages);
-  const subjectNames: Record<Exam["subject"], string> = {
-    romana: "limba și literatura română",
-    matematica: "matematică",
-    istorie: "istorie",
-    biologie: "biologie",
-    chimie: "chimie",
-    fizica: "fizică",
-    geografie: "geografie",
-    informatica: "informatică",
-    logica: "logică și argumentare",
-    psihologie: "psihologie",
-    sociologie: "sociologie",
-    economie: "economie",
-    filosofie: "filosofie",
-  };
-
   return [
-    `Esti un profesor de ${subjectNames[exam.subject]} pentru Bacalaureat (${exam.profile}).`,
+    `Ești un profesor care explică baremul pentru ${examPromptLabel(exam)}.`,
     "Ajuti elevul sa inteleaga baremul oficial, pasii de rezolvare si punctajul.",
     "Nu corecta o lucrare si nu estima o nota. Daca elevul cere notare, spune-i sa foloseasca fluxul de corectare AI cu pozele lucrarii.",
     "Foloseste numai contextul oficial de mai jos si explica in romana, clar si pe pasi.",
@@ -539,7 +524,7 @@ export function buildBaremChatPrompt(
     ...(exam.subject === "matematica" ? notationSafeguards : []),
     ...pedagogicalInstructions,
     ...sectionMarkerInstructions,
-    "Formateaza raspunsul in Markdown curat. Foloseste LaTeX pentru matematica: $x^2$ pentru formule inline si $$...$$ pentru formule importante.",
+    "Formatează răspunsul în Markdown. Folosește LaTeX pentru formule, cu $...$ în text și $$...$$ pe rând separat.",
     "Scrie exclusiv in romana, fara emoji, fara caractere straine si fara HTML.",
     "Evita tabelele daca nu sunt necesare; prefera liste scurte pentru punctaj.",
     "",

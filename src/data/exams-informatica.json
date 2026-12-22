@@ -172,11 +172,11 @@
     "baremPdfPath": "/exams/informatica/2025/informatica-2025-reserve-rezerva-iunie-iulie-barem.pdf",
     "contextPath": "src/data/exam-text/informatica/informatica-2025-reserve-rezerva-iunie-iulie.json",
     "sourceKind": "vetted-mirror",
-    "sourceUrl": "https://s3.arhivabac.com/arhivabac/crawled-exams/pbinfo/informatica/2025/1iunie/E_d_Informatica_2025_sp_MI_C_var_07_LRO.pdf",
-    "baremSourceUrl": "https://s3.arhivabac.com/arhivabac/crawled-exams/pbinfo/informatica/2025/1iunie/E_d_informatica_2025_sp_MI_bar_01_LRO.pdf",
+    "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2025/06/E_d_Informatica_2025_sp_MI_C_var_07_LRO.pdf",
+    "baremSourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2025/06/E_d_informatica_2025_sp_MI_bar_07_LRO.pdf",
     "sha256": {
       "exam": "315aacdbc997d15e4749814b4342a1ad8c2b0bdfea90a2802049282941963304",
-      "barem": "710aa56a1ef7e420199909b8b9663db7a15e1166b68b011984823a6aee5c4fb6"
+      "barem": "08d1185dfb30c7e7e6150f2c8860f2df2872cbfdde9c5a07766a8e2649e97e5d"
     }
   },
   {

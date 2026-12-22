@@ -60,7 +60,10 @@ export async function validateAndNormalizeWorkImage(
   let sharp: (typeof import("sharp"))["default"];
   try {
     sharp = (await import("sharp")).default;
-  } catch {
+  } catch (error) {
+    console.error("work_image_decoder_unavailable", {
+      error: error instanceof Error ? error.message : "unknown",
+    });
     throw new WorkImageValidationError("Validarea imaginilor nu este disponibilă momentan.", 503);
   }
 

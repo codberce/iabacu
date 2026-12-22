@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   ACTIVE_PROGRESS_USER_KEY,
   ATTEMPTS_STORAGE_KEY,
+  ATTEMPTS_UPDATED_EVENT,
   activateProgressUser,
   bestScoreForExam,
   deactivateProgressUser,
   loadAttempts,
   mergeAttemptRecords,
   parseAttemptStore,
+  recordManualAttempt,
   saveGradingAttempt,
   saveAttemptRecord,
   writeSyncedAttemptStore,
 } from "./attempts";
+import { attemptRecordSchema } from "./schemas";
 
 const gradeResult = {
   totalScore: 9.6,
@@ -85,6 +88,75 @@ describe("attempt storage", () => {
 
     expect(loadAttempts(storage)).toHaveLength(1);
     expect(bestScoreForExam("exam-1", loadAttempts(storage))).toBe(9.8);
+  });
+
+  it("saves manual points anonymously and notifies the existing sync listener", () => {
+    const storage = new MemoryStorage();
+    const updates: string[] = [];
+    window.addEventListener(ATTEMPTS_UPDATED_EVENT, (event) => {
+      updates.push((event as CustomEvent).detail.source);
+    }, { once: true });
+    recordManualAttempt({ examId: "bac", score: 85.5, durationSec: 7200, note: "  Revăd II  " }, storage);
+
+    expect(updates).toEqual(["local"]);
+    expect(loadAttempts(storage)).toEqual([{
+      id: "manual:bac",
+      source: "manual",
+      examId: "bac",
+      score: 85.5,
+      maxScore: 100,
+      durationSec: 7200,
+      note: "Revăd II",
+      createdAt: expect.any(String),
+    }]);
+    expect(activateProgressUser("first", storage)).toHaveLength(1);
+    recordManualAttempt({ examId: "bac", score: 0 }, storage);
+    expect(loadAttempts(storage)).toMatchObject([{ source: "manual", score: 0 }]);
+    expect(bestScoreForExam("bac", loadAttempts(storage))).toBe(0);
+    deactivateProgressUser(storage);
+    expect(loadAttempts(storage)).toEqual([]);
+    expect(activateProgressUser("second", storage)).toEqual([]);
+    expect(activateProgressUser("first", storage)).toMatchObject([{ score: 0 }]);
+  });
+
+  it("compares grades with manual points on different scales and keeps AI history intact", () => {
+    const storage = new MemoryStorage();
+    const { attempts: [ai] } = saveGradingAttempt(
+      "olympiad", gradeResult, "2024-07-07T10:00:00.000Z", storage,
+    );
+    recordManualAttempt({ examId: "olympiad", score: 21, maxScore: 28 }, storage);
+    expect(bestScoreForExam("olympiad", loadAttempts(storage))).toBe(9.6);
+    recordManualAttempt({ examId: "olympiad", score: 28, maxScore: 28 }, storage);
+    const attempts = loadAttempts(storage);
+    expect(attempts).toEqual([expect.objectContaining({ score: 28, maxScore: 28 }), ai]);
+    expect(bestScoreForExam("olympiad", attempts)).toBe(10);
+    expect(bestScoreForExam("other", attempts)).toBeUndefined();
+    expect(mergeAttemptRecords(attempts, [ai])).toEqual(attempts);
+  });
+
+  it("accepts manual records without a grade result or explicit maximum while preserving legacy AI validation", () => {
+    const common = { id: "a", examId: "bac", createdAt: "2026-07-07T10:00:00.000Z" };
+    const manual = { ...common, source: "manual", score: 100, note: "x".repeat(240) };
+    expect(attemptRecordSchema.parse(manual)).toEqual({ ...manual, maxScore: 100 });
+    const ai = { ...common, source: "ai", score: 9.6, gradeResult };
+    expect(attemptRecordSchema.parse(ai)).toEqual(ai);
+    expect(attemptRecordSchema.safeParse({ ...ai, gradeResult: undefined }).success).toBe(false);
+    expect(attemptRecordSchema.safeParse({ ...ai, score: 96 }).success).toBe(false);
+    const records = [ai, { ...manual, score: 101 }];
+    expect(parseAttemptStore(JSON.stringify(records)).attempts).toEqual([ai]);
+    expect(parseAttemptStore(JSON.stringify({ version: 1, attempts: records })).attempts).toEqual([ai]);
+  });
+
+  it.each([
+    { score: -1 }, { score: 100.01 }, { score: NaN }, { score: Infinity },
+    { score: 29, maxScore: 28 }, { score: 0, maxScore: 0 },
+    { score: 20, durationSec: -1 }, { score: 20, durationSec: 0.5 },
+    { score: 20, note: "x".repeat(241) },
+  ])("rejects invalid manual points or metadata before writing ($score)", (input) => {
+    const storage = new MemoryStorage();
+    recordManualAttempt({ examId: "exam", score: 70 }, storage);
+    expect(() => recordManualAttempt({ examId: "exam", ...input }, storage)).toThrow();
+    expect(loadAttempts(storage)).toMatchObject([{ score: 70 }]);
   });
 
   it("migrates anonymous progress into an isolated account cache", () => {

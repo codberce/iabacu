@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { currentBacYear } from "@/lib/seo";
+import { QuickArchiveSearch } from "./quick-archive-search";
 
 export const subjects = [
   {
@@ -105,7 +106,7 @@ export function SubjectPicker() {
             <h1 className="mt-2 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl lg:text-6xl">
               Subiecte și bareme.
             </h1>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex max-w-xl flex-wrap items-center gap-3">
               <Link
                 href={`/bacalaureat/${currentBacYear}`}
                 className="inline-flex min-h-11 items-center gap-2 bg-emerald-800 px-4 text-sm font-semibold text-white transition hover:bg-emerald-900"
@@ -119,6 +120,9 @@ export function SubjectPicker() {
               >
                 Toți anii
               </Link>
+              <div className="w-full sm:flex-1">
+                <QuickArchiveSearch />
+              </div>
             </div>
           </div>
 
@@ -127,25 +131,28 @@ export function SubjectPicker() {
               href="/evaluare-nationala"
               className="group flex items-center justify-between gap-4 border border-sky-200 bg-sky-50 p-4 text-sky-950 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md sm:p-5"
             >
-              <span><span className="block font-semibold">Evaluarea Națională</span><span className="mt-1 block text-xs text-sky-700">Clasa a VIII-a · Română și Matematică</span></span>
+              <span>
+                <span className="block font-semibold">Evaluarea Națională</span>
+                <span className="mt-1 block text-xs text-sky-700">Clasa a VIII-a · Română și Matematică</span>
+              </span>
               <ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-1" />
             </Link>
             <Link
               href="/olimpiade"
-            className="group flex items-center justify-between gap-4 border border-violet-200 bg-violet-50 p-4 text-violet-950 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md sm:p-5"
-          >
-            <span className="flex min-w-0 items-center gap-4">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet-100">
-                <Trophy className="h-5 w-5" strokeWidth={1.8} />
-              </span>
-              <span>
-                <span className="block font-semibold">
-                  Olimpiade
+              className="group flex items-center justify-between gap-4 border border-violet-200 bg-violet-50 p-4 text-violet-950 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md sm:p-5"
+            >
+              <span className="flex min-w-0 items-center gap-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet-100">
+                  <Trophy className="h-5 w-5" strokeWidth={1.8} />
                 </span>
-                <span className="mt-1 block text-xs text-violet-700">Alege disciplina</span>
+                <span>
+                  <span className="block font-semibold">
+                    Olimpiade
+                  </span>
+                  <span className="mt-1 block text-xs text-violet-700">Alege disciplina</span>
+                </span>
               </span>
-            </span>
-            <ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-1" />
+              <ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-1" />
             </Link>
           </div>
         </header>

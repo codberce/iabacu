@@ -135,6 +135,11 @@ const mathematicsDocuments = (
     ...(grade ? { grade } : {}),
     kind,
     title,
+    // The local 2021 models have no rubric. The stage II rubric belongs
+    // only to the actual stage II paper in the same county-free folder.
+    ...(stage === "locala" && year === 2021 && title.includes("modele")
+      ? { pairKey: "modele" }
+      : {}),
     pdfPath: olympiadPdfUrl(
       sha256,
       legacyPdfPath ?? undefined,
@@ -150,6 +155,55 @@ const mathematicsDocuments = (
     size,
   }),
 );
+
+function isMinistryPackage(document: OlympiadDocument) {
+  return document.sourceUrl.startsWith("https://subiecte.edu.ro/2026/olimpiade/OJ_2026_");
+}
+
+// The 2026 ZIP importer sometimes used the enclosing folder's grade, and
+// retained role/language suffixes only on one side of the pair. Keep the
+// original IDs, titles and hashes. Grade and package still partition pairs.
+function normalizeMinistryPaper(document: OlympiadDocument): OlympiadDocument {
+  if (!isMinistryPackage(document)) return document;
+  const title = normalizeDocumentText(document.title);
+  let { grade, kind } = document;
+  let pairKey = document.pairKey
+    ?.replace(/-(?:bar|var)(?=-|$)/, "")
+    .replace(/-l(?:ro|ma|ge)$/, "")
+    .replace(/-2026$/, "");
+
+  switch (document.olympiadSubject) {
+    case "geografie":
+      // The VIII–XII folder was recorded as grade 8 for every paper.
+      grade = parseOlympiadGrade(title.match(/^(\d+) (?:barem|subiect) ojg /)?.[1]);
+      break;
+    case "limba-franceza":
+    case "limbi-romanice":
+      // Compact track codes (10B, 11IB, 7N) must remain part of the key.
+      grade = parseOlympiadGrade(title.match(/\b(\d{1,2})(?:ib|i|b|n)?\b/)?.[1]) ?? grade;
+      break;
+    case "biologie":
+      // The Hungarian translations were imported as combined documents.
+      if (document.language === "hu") kind = "subject";
+      pairKey = "ojb";
+      break;
+    case "astronomie-si-astrofizica":
+      pairKey = title.match(/\b(juniori|seniori)\b/)?.[1];
+      break;
+    case "lingvistica":
+      // The single marking guide has a section for each of the four levels.
+      pairKey = "ojl";
+      break;
+    case "limba-engleza":
+      if (title.endsWith("oral")) {
+        pairKey = "oral";
+        kind = title === "assessment form for oral" ? "solution" : "subject";
+      } else if (/\bbar\b/.test(title)) kind = "solution";
+      else if (/\bvar\b/.test(title)) kind = "subject";
+      break;
+  }
+  return { ...document, grade, kind, pairKey };
+}
 
 const subjectDocuments = (
   rawOlympiadSubjectIndex.documents as ImportedOlympiadDocument[]
@@ -177,7 +231,7 @@ const subjectDocuments = (
     ...(document.pairKey ? { pairKey: document.pairKey } : {}),
     ...(document.language ? { language: document.language } : {}),
   }),
-);
+).map(normalizeMinistryPaper);
 
 export const olympiadDocuments = [
   ...mathematicsDocuments,
@@ -293,6 +347,39 @@ export function parseOlympiadGrade(value?: string): OlympiadGrade | undefined {
 export function getOlympiadDocumentGrades(
   document: OlympiadDocument,
 ): OlympiadGrade[] {
+  if (isMinistryPackage(document)) {
+    // The remaining "combined" entries are TIC resources, not papers.
+    if (document.kind === "combined") return [];
+    if (document.grade) return olympiadGrades.filter((grade) => grade === document.grade);
+    const title = normalizeDocumentText(document.title);
+    // Shared sections in the 2026 regulations and the published marking guides.
+    switch (document.olympiadSubject) {
+      case "lingvistica":
+        if (title.endsWith("ex1")) return [5, 6];
+        if (title.endsWith("ex2")) return [7, 8];
+        if (title.endsWith("perf1")) return [9, 10];
+        if (title.endsWith("perf2")) return [11, 12];
+        if (title === "ojl2026 bareme") return [...olympiadGrades];
+        break;
+      case "astronomie-si-astrofizica":
+        if (title.includes("juniori")) return [5, 6, 7, 8];
+        if (title.includes("seniori")) return [9, 10, 11, 12];
+        break;
+      case "stiinte-socio-umane":
+        if (title.includes("educatie sociala")) return [7, 8];
+        if (/economie|filosofie|logica|psihologie|sociologie/.test(title)) return [9, 10, 11, 12];
+        break;
+      case "stiintele-pamantului":
+        return [9, 10, 11, 12];
+      case "tehnologia-informatiei-si-comunicatiilor":
+        if (title.includes("c#")) return [9, 10, 11, 12];
+        break;
+      case "limba-engleza":
+        if (title === "assessment form for oral") return [9, 10, 11, 12];
+        break;
+    }
+    return [];
+  }
   const title = normalizeDocumentText(document.title);
   const romanGrade: Record<string, OlympiadGrade> = {
     v: 5,
@@ -395,6 +482,24 @@ function olympiadVariantLabel(
 ) {
   const text = normalizeDocumentText(document.title);
   const labels: string[] = [];
+
+  if (isMinistryPackage(document)) {
+    if (document.olympiadSubject === "limbi-romanice") {
+      if (text.startsWith("sp ")) labels.push("Spaniolă");
+      if (text.startsWith("italiana ")) labels.push("Italiană");
+      if (text.includes("portugheza")) labels.push("Portugheză");
+    }
+    const track = text.match(/^(?:franceza|sp) \d+(ib|i|b|n)\b/)?.[1];
+    if (track === "n") labels.push("Normal");
+    else if (track === "i") labels.push("Intensiv");
+    else if (track) labels.push("Intensiv/bilingv");
+    if (document.olympiadSubject === "stiinte-socio-umane") {
+      const discipline = document.title.match(/^Olimpiada (.+) etapa /)?.[1];
+      if (discipline) labels.push(discipline.replace("Educatie", "Educație").replace("Logica", "Logică"));
+    }
+    if (text.includes("c#")) labels.push("C#");
+    if (text.endsWith("var lma")) labels.push("Traducere din maghiară");
+  }
 
   const level = text.match(/(?:nivel(?:ul)?\s*)?\b([abc][12])(?:[ajg])?\b/);
   if (level) labels.push(`Nivel ${level[1].toLocaleUpperCase("ro")}`);
@@ -502,7 +607,7 @@ function createOlympiadWorkspace(
     examPdfPath: examDocument.pdfPath,
     baremPdfPath: baremDocument.pdfPath,
     contextPath: "src/data/exam-text/olimpiada.json",
-    sourceKind: "vetted-mirror",
+    sourceKind: isMinistryPackage(examDocument) ? "ministry" : "vetted-mirror",
     sourceUrl: examDocument.sourceUrl,
     baremSourceUrl: baremDocument.sourceUrl,
     sha256: {
@@ -524,40 +629,58 @@ function createOlympiadWorkspace(
   };
 }
 
+// Expand grade ranges once, before grouping and indexing the county matrix.
+const documentsByGrade = new Map<string, OlympiadDocument[]>();
+for (const document of olympiadDocuments) {
+  for (const grade of getOlympiadDocumentGrades(document)) {
+    const key = `${document.olympiadSubject}:${grade}`;
+    const group = documentsByGrade.get(key);
+    if (group) group.push(document);
+    else documentsByGrade.set(key, [document]);
+  }
+}
+
 function buildOlympiadWorkspaces(
   olympiadSubject: OlympiadSubjectId,
   grade: OlympiadGrade,
 ) {
-  const grouped = new Map<string, OlympiadDocument[]>();
-
-  for (const document of olympiadDocuments) {
-    if (document.olympiadSubject !== olympiadSubject) continue;
-    if (!getOlympiadDocumentGrades(document).includes(grade)) continue;
-    const key = [
+  const papers = documentsByGrade.get(`${olympiadSubject}:${grade}`) ?? [];
+  const grouped = Map.groupBy(papers, (document) =>
+    [
       document.stage,
       document.year,
       document.county ?? "",
-      grade,
+      isMinistryPackage(document) ? document.sourceUrl : "",
       document.pairKey ?? "default",
-    ].join(":");
-    grouped.set(key, [...(grouped.get(key) ?? []), document]);
-  }
+    ].join(":"),
+  );
 
   const workspaces = [...grouped.values()]
-    .map((documents) => createOlympiadWorkspace(documents, grade))
+    .flatMap((documents) => {
+      if (!isMinistryPackage(documents[0])) return createOlympiadWorkspace(documents, grade);
+      // Separate translated papers and oral sections share one marking
+      // guide within a grade. Never guess between competing rubrics.
+      const solutions = documents.filter((document) => document.kind === "solution");
+      if (solutions.length !== 1) return [];
+      return documents
+        .filter((document) => document.kind === "subject")
+        .map((subject) => createOlympiadWorkspace([subject, solutions[0]], grade));
+    })
     .filter((workspace): workspace is OlympiadWorkspace => workspace != null);
-  const uniqueWorkspaces = [
-    ...new Map(
-      workspaces.map((workspace) => [[
-        workspace.stage,
-        workspace.year,
-        workspace.county ?? "",
-        workspace.grade,
-        workspace.exam.sha256.exam,
-        workspace.exam.sha256.barem,
-      ].join(":"), workspace]),
-    ).values(),
-  ];
+  const byPaper = new Map<string, OlympiadWorkspace>();
+  for (const workspace of workspaces) {
+    const key = [
+      workspace.stage,
+      workspace.year,
+      workspace.county ?? "",
+      workspace.grade,
+      workspace.exam.sha256.exam,
+      workspace.exam.sha256.barem,
+    ].join(":");
+    // A mirror can repeat the official PDFs (e.g. History 2026).
+    if (byPaper.get(key)?.exam.sourceKind !== "ministry") byPaper.set(key, workspace);
+  }
+  const uniqueWorkspaces = [...byPaper.values()];
   const labels = Object.groupBy(
     uniqueWorkspaces,
     (workspace) => `${workspace.year}:${workspace.exam.sessionLabel}`,
@@ -643,6 +766,78 @@ export const olympiadYears = Array.from(
   ),
 ).toSorted((a, b) => b - a);
 
+type ArchiveCell = {
+  documentCount: number;
+  workspaces: OlympiadWorkspace[];
+  commonPaper?: OlympiadWorkspace;
+};
+
+function archiveKey(stage: OlympiadStageSlug, grade: OlympiadGrade, year: number, county = "") {
+  return `${stage}:${grade}:${year}:${county}`;
+}
+
+function buildMathArchiveIndex() {
+  const index = new Map<string, ArchiveCell>();
+  function cell(key: string) {
+    let entry = index.get(key);
+    if (!entry) {
+      entry = { documentCount: 0, workspaces: [] };
+      index.set(key, entry);
+    }
+    return entry;
+  }
+
+  for (const grade of olympiadGrades) {
+    for (const { stage, year, county } of documentsByGrade.get(`matematica:${grade}`) ?? []) {
+      cell(archiveKey(stage, grade, year)).documentCount++;
+      if (county) cell(archiveKey(stage, grade, year, county)).documentCount++;
+    }
+  }
+  for (const workspace of olympiadWorkspaces) {
+    if (workspace.olympiadSubject !== "matematica") continue;
+    const { stage, grade, year, county } = workspace;
+    const annual = cell(archiveKey(stage, grade, year));
+    annual.workspaces.push(workspace);
+    if (county) {
+      cell(archiveKey(stage, grade, year, county)).workspaces.push(workspace);
+      continue;
+    }
+    // Only these editions have county-independent papers. A missing county
+    // alone is insufficient: some 2025 Bucharest imports also have no county.
+    if (stage === "locala" && (year === 2021 || year === 2022)) {
+      annual.commonPaper = workspace;
+    }
+  }
+  return index;
+}
+
+const mathArchiveIndex = buildMathArchiveIndex();
+const knownCounties = new Set<string>(olympiadCounties);
+
+function mathArchiveCell(stage: OlympiadStageSlug, grade: OlympiadGrade, year: number, county?: string) {
+  if (county != null && !knownCounties.has(county)) return;
+  const exact = mathArchiveIndex.get(archiveKey(stage, grade, year, county));
+  if (county && !exact?.workspaces.length && stage === "locala") {
+    const shared = mathArchiveIndex.get(archiveKey(stage, grade, year))?.commonPaper;
+    if (shared) return { documentCount: 0, workspaces: [shared], shared: true };
+  }
+  return { documentCount: exact?.documentCount ?? 0, workspaces: exact?.workspaces ?? [], shared: false };
+}
+
+export function getOlympiadArchiveAvailability(
+  stage: OlympiadStageSlug,
+  grade: OlympiadGrade,
+  year: number,
+  county?: string,
+) {
+  const cell = mathArchiveCell(stage, grade, year, county);
+  return {
+    documentCount: cell?.documentCount ?? 0,
+    hasWorkspace: Boolean(cell?.workspaces.length),
+    shared: cell?.shared ?? false,
+  };
+}
+
 export function getOlympiadWorkspaces({
   olympiadSubject = "matematica",
   grade,
@@ -656,7 +851,23 @@ export function getOlympiadWorkspaces({
   year?: number;
   county?: string;
 }) {
-  const matches = olympiadWorkspaces.filter(
+  if (olympiadSubject === "matematica" && stage && year != null) {
+    const cell = mathArchiveCell(stage, grade, year, county);
+    if (!cell) return [];
+    const { workspaces, shared } = cell;
+    if (!shared) return workspaces.slice();
+    return workspaces.map((workspace) => ({
+      ...workspace,
+      county,
+      exam: {
+        ...workspace.exam,
+        sessionLabel: `${workspace.exam.sessionLabel} · material comun pentru ${county}`,
+        title: `${workspace.exam.title} · material comun pentru ${county}`,
+      },
+    }));
+  }
+
+  return olympiadWorkspaces.filter(
     (workspace) =>
       workspace.olympiadSubject === olympiadSubject &&
       workspace.grade === grade &&
@@ -664,30 +875,6 @@ export function getOlympiadWorkspaces({
       (year == null || workspace.year === year) &&
       (county == null || workspace.county === county),
   );
-
-  if (matches.length > 0 || county == null) return matches;
-
-  // Some years publish one common local-stage paper instead of county-specific
-  // files. Reuse a verified paper for the requested county so every county/year
-  // route remains usable, while clearly marking the workspace as shared.
-  const fallback = olympiadWorkspaces.find(
-    (workspace) =>
-      workspace.olympiadSubject === olympiadSubject &&
-      workspace.grade === grade &&
-      (stage == null || workspace.stage === stage) &&
-      (year == null || workspace.year === year),
-  );
-  if (!fallback) return [];
-
-  return [{
-    ...fallback,
-    county,
-    exam: {
-      ...fallback.exam,
-      sessionLabel: `${fallback.exam.sessionLabel} · material comun pentru ${county}`,
-      title: `${fallback.exam.title} · material comun pentru ${county}`,
-    },
-  }];
 }
 
 export function getOlympiadExams(filters: Parameters<typeof getOlympiadWorkspaces>[0]) {
@@ -706,16 +893,18 @@ export function getOlympiadWorkspace(
     return;
   }
 
-  const workspace = getOlympiadWorkspaces({
+  const candidates = getOlympiadWorkspaces({
     olympiadSubject: selectedDocument.olympiadSubject,
     stage: selectedDocument.stage,
     year: selectedDocument.year,
     county: selectedDocument.county,
     grade,
-  }).find(
-    (candidate) =>
-      (candidate.selectedDocument.pairKey ?? "default") ===
-      (selectedDocument.pairKey ?? "default"),
+  });
+  const workspace = candidates.find((candidate) =>
+    candidate.subjectDocument.id === documentId || candidate.solutionDocument.id === documentId,
+  ) ?? candidates.find((candidate) =>
+    candidate.subjectDocument.county === selectedDocument.county &&
+    candidate.subjectDocument.pairKey === selectedDocument.pairKey,
   );
   return workspace ? { ...workspace, selectedDocument } : undefined;
 }

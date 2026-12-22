@@ -1,3 +1,4 @@
+import { gradeLabel } from "@/lib/exam-display";
 import Link from "next/link";
 import { BookOpenText, FileText } from "lucide-react";
 import type {
@@ -34,7 +35,7 @@ export function OlympiadDocumentList({
               href={`/olimpiade/olimpiada-de-matematica/${stage}`}
               className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800 hover:text-emerald-950"
             >
-              Olimpiadă · Clasa a {grade}-a
+              Olimpiadă · {gradeLabel(grade)}
             </Link>
             <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
               {county ? `${county} · ` : ""}{year}
@@ -50,7 +51,7 @@ export function OlympiadDocumentList({
             <Link
               key={document.id}
               href={`/olimpiade/olimpiada-de-matematica/document/${document.id}?clasa=${grade}`}
-              className="group flex min-h-28 flex-col justify-between border border-zinc-200 bg-white p-4 text-zinc-950 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 sm:min-h-36"
+              className="group flex min-h-28 flex-col justify-between border border-zinc-200 bg-white p-4 text-zinc-950 shadow-sm transition duration-200 hover:border-emerald-700 sm:min-h-36"
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0">

@@ -439,7 +439,10 @@ async function main() {
     sourceFilter: option("--source"),
     manifestPath: path.resolve(option("--manifest", defaultManifestPath)),
     assetRoot: path.resolve(option("--assets", defaultAssetRoot)),
-    assetBaseUrl: option("--asset-base-url", "/olympiad"),
+    assetBaseUrl: option(
+      "--asset-base-url",
+      process.env.NEXT_PUBLIC_R2_BASE_URL ?? "/olimpiade",
+    ),
   });
   for (const outcome of result.outcomes) console.log(JSON.stringify(outcome));
   console.log(`${result.mode}: ${result.documents.length} documents; ${result.outcomes.filter((item) => item.status === "failed").length} failed sources; ${result.outcomes.filter((item) => item.status === "unavailable").length} unavailable sources.`);

@@ -7,15 +7,23 @@ import {
 } from "@/lib/barem-chat";
 import { getOlympiadWorkspaceByExamId } from "@/lib/competitions";
 import { loadExamContext } from "@/lib/exam-context";
+import { capabilitiesForExam } from "@/lib/document-integrity";
 import { getExamById } from "@/lib/exams";
 import { buildOlympiadBaremChatPayload } from "@/lib/olympiad-barem-chat";
 import { loadOlympiadContext } from "@/lib/olympiad-context";
 import { normalizeAiProviderConfig, aiProviderHeaders } from "@/lib/ai-provider";
-import { requestBodyTooLarge, unsupportedContentType } from "@/lib/api-safety";
+import {
+  RequestBodyTooLargeError,
+  readBoundedText,
+  requestBodyTooLarge,
+  unsupportedContentType,
+} from "@/lib/api-safety";
+import { acquireAiSlot } from "@/lib/ai-capacity";
 import { aiUsageErrorResponse, claimAiUsage } from "@/lib/ai-usage";
 import type { AiUsageAllowance } from "@/lib/ai-usage";
 import {
   aiProviderSignal,
+  captureAiMetrics,
   aiRequestError,
   aiRequestHeaders,
   logAiRequest,
@@ -74,8 +82,14 @@ export async function POST(request: Request) {
 
   let payload: unknown;
   try {
-    payload = await request.json();
-  } catch {
+    payload = JSON.parse(await readBoundedText(request));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json(
+        { error: "Corpul cererii depășește limita." },
+        { status: 413 },
+      );
+    }
     return jsonError("JSON invalid.", 400);
   }
 
@@ -86,16 +100,24 @@ export async function POST(request: Request) {
   const exam = olympiadWorkspace?.exam ?? getExamById(parsed.data.examId);
   if (!exam) return jsonError("Examen necunoscut.", 404);
 
-  let allowance: AiUsageAllowance | undefined;
-  try {
-    allowance = await claimAiUsage("question");
-  } catch (error) {
-    const response = aiUsageErrorResponse(error);
-    if (response) return response;
-    return jsonError("Nu am putut verifica limita zilnică.", 500);
+  if (!capabilitiesForExam(exam).canUseRubricAssistant) {
+    return jsonError("Explicațiile nu sunt disponibile pentru această probă. Subiectul și baremul trebuie să fie verificate împreună.", 422);
   }
 
+  const slot = acquireAiSlot("chat");
+  if (!slot.ok) return slot.response;
+
+  const metrics = { model: env.model };
+  let allowance: AiUsageAllowance | undefined;
   try {
+    try {
+      allowance = await claimAiUsage("question");
+    } catch (error) {
+      const response = aiUsageErrorResponse(error);
+      if (response) return response;
+      return jsonError("Nu am putut verifica limita zilnică.", 500);
+    }
+
     const context = olympiadWorkspace
       ? await loadOlympiadContext(
           exam.id,
@@ -103,6 +125,10 @@ export async function POST(request: Request) {
           olympiadWorkspace.solutionDocument,
         )
       : await loadExamContext(exam.contextPath);
+    if (context.examId !== exam.id) {
+      await safelyReleaseAiUsage("question", allowance);
+      return jsonError("Documentele nu corespund examenului selectat.", 422);
+    }
     const contextHeaders = baremChatGroundingHeaders(
       context,
       parsed.data.messages,
@@ -135,7 +161,7 @@ export async function POST(request: Request) {
       logAiRequest({
         requestId,
         feature: "question",
-        model: env.model,
+        ...metrics,
         status: "provider_error",
         startedAt,
         examId: exam.id,
@@ -150,11 +176,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const message = parseAiChatMessage(await response.json());
+    const body = await response.json();
+    captureAiMetrics(metrics, body);
+    const message = parseAiChatMessage(body);
     logAiRequest({
       requestId,
       feature: "question",
-      model: env.model,
+      ...metrics,
       status: "success",
       startedAt,
       examId: exam.id,
@@ -179,7 +207,7 @@ export async function POST(request: Request) {
     logAiRequest({
       requestId,
       feature: "question",
-      model: env.model,
+      ...metrics,
       status: "error",
       startedAt,
       examId: exam.id,
@@ -189,5 +217,7 @@ export async function POST(request: Request) {
       failure.status,
       allowance ? aiRequestHeaders(allowance, requestId) : undefined,
     );
+  } finally {
+    slot.release();
   }
 }

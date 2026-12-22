@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Exam } from "@/lib/schemas";
 import { gradeResultSchema, type GradeResult } from "@/lib/schemas";
 import type { AiEndpointKind } from "@/lib/ai-provider";
-import { sectionMarkerInstructions } from "@/lib/barem-chat";
+import { examPromptLabel, isOlympiadExam, sectionMarkerInstructions } from "@/lib/barem-chat";
 
 export type ExtractedExamContext = {
   examId: string;
@@ -70,21 +70,26 @@ export function supportsJsonSchemaStructuredOutput(model: string) {
   return normalized.includes("qwen") && normalized.includes("3.7");
 }
 
-const subjectNames: Record<Exam["subject"], string> = {
-  romana: "Limba și literatura română",
-  matematica: "Matematică",
-  istorie: "Istorie",
-  biologie: "Biologie",
-  chimie: "Chimie",
-  fizica: "Fizică",
-  geografie: "Geografie",
-  informatica: "Informatică",
-  logica: "Logică și argumentare",
-  psihologie: "Psihologie",
-  sociologie: "Sociologie",
-  economie: "Economie",
-  filosofie: "Filosofie",
-};
+function isRomanianNationalEvaluation(exam: Exam) {
+  return exam.category === "evaluare-nationala" && exam.subject === "romana";
+}
+
+function gradingSystemPrompt(exam: Exam) {
+  return `Ești profesor evaluator pentru ${examPromptLabel(exam)}. Corectezi conservator și transparent. Returnezi numai JSON valid.`;
+}
+
+function sectionInstructions(exam: Exam) {
+  if (isOlympiadExam(exam)) {
+    return "Păstrează denumirile problemelor și punctajele din baremul olimpiadei.";
+  }
+  if (isRomanianNationalEvaluation(exam)) {
+    return "Folosește în câmpul `section` doar `Subiectul I` (70 de puncte), `Subiectul II` (20 de puncte) și `Oficiu` (10 puncte). În câmpul `item` distinge cerințele A și B.";
+  }
+  if (exam.subject === "fizica") {
+    return "La Fizica, identifica din lucrare primele doua arii tematice abordate si evalueaza numai acele doua arii. Foloseste pentru `section` formatul exact `A. Mecanica - Subiectul I`, `B. Termodinamica - Subiectul II` etc. Include Subiectele I, II si III pentru fiecare dintre cele doua arii, plus punctele din oficiu. Daca nu poti identifica sigur doua arii, explica incertitudinea in `manualReviewNotes`; nu ghici.";
+  }
+  return "Etichetează fiecare cerință cu `Subiectul I`, `Subiectul II` sau `Subiectul III` în câmpul `section`.";
+}
 
 export function buildGradePrompt(
   exam: Exam,
@@ -124,17 +129,15 @@ export function buildGradePrompt(
     "",
     "Nu returna lanțul intern de raționament. Returnează doar justificările scurte, dovezile și concluziile necesare verificării punctajului.",
     "",
-    `Examen: ${isOlympiad ? exam.profile.split(", clasa a ")[0] : "Bacalaureat"} la ${subjectNames[exam.subject]} (${exam.profile}).`,
+    `Examen: ${examPromptLabel(exam)}.`,
     isOlympiad
       ? "Acorda punctaj partial conform baremului. Include fiecare problema evaluata separat; serverul va calcula nota proportional din punctajele pe probleme."
       : "Include fiecare item din barem separat, inclusiv cele 10 puncte din oficiu, astfel incat suma `maxPoints` sa fie exact 100. Serverul va calcula nota din punctajele pe itemi.",
-    !isOlympiad && exam.subject === "fizica"
-      ? "La Fizica, identifica din lucrare primele doua arii tematice abordate si evalueaza numai acele doua arii. Foloseste pentru `section` formatul exact `A. Mecanica - Subiectul I`, `B. Termodinamica - Subiectul II` etc. Include Subiectele I, II si III pentru fiecare dintre cele doua arii, plus punctele din oficiu. Daca nu poti identifica sigur doua arii, explica incertitudinea in `manualReviewNotes`; nu ghici."
-      : "Pentru Bacalaureat, eticheteaza consecvent fiecare rand cu `Subiectul I`, `Subiectul II` sau `Subiectul III` in campul `section`.",
+    sectionInstructions(exam),
     !isOlympiad
       ? "Adauga un singur rand separat pentru punctele din oficiu: `section` = `Oficiu`, `item` = `10 puncte`, `maxPoints` = 10 si `awardedPoints` = 10. Pentru acest rand, `studentEvidence` poate spune `Punctaj acordat automat conform baremului`."
       : "Nu inventa un rand de oficiu daca regulamentul competitiei nu il prevede explicit.",
-    "Foloseste numarul pozei in `studentEvidence`, de exemplu `Poza 2: ...`. Nu grupa tot examenul intr-un singur rand.",
+    "În `studentEvidence` citează doar fotografiile primite, folosind eticheta `Poza N`. Nu grupa tot examenul într-un singur rând.",
     "Campul `feedback` al fiecarui item poate folosi markeri de sectiune pentru a structura comentariul:",
     ...sectionMarkerInstructions.filter((line) => !line.startsWith("Nu scrie titluri") && !line.startsWith("Poti incepe")),
     "",
@@ -218,11 +221,6 @@ export function buildChatCompletionsGradePayload(
   context: ExtractedExamContext,
   images: WorkImage[],
 ) {
-  const competition =
-    exam.id.startsWith("olimpiada-") || exam.id.startsWith("olympiad:")
-    ? "Olimpiada de Matematica"
-    : "Bacalaureat";
-
   if (supportsJsonSchemaStructuredOutput(model)) {
     return {
       model,
@@ -233,14 +231,16 @@ export function buildChatCompletionsGradePayload(
       response_format: {
         type: "json_schema",
         json_schema: {
-          name: "iabacu_bac_grading_result",
+          name: isOlympiadExam(exam) || exam.category === "evaluare-nationala"
+            ? "iabacu_grading_result"
+            : "iabacu_bac_grading_result",
           schema: aiGradeJsonSchema,
         },
       },
       messages: [
         {
           role: "system",
-          content: `Esti un profesor de ${subjectNames[exam.subject]} pentru ${competition}. Corectezi conservator, transparent si returnezi numai JSON valid.`,
+          content: gradingSystemPrompt(exam),
         },
         {
           role: "user",
@@ -264,7 +264,7 @@ export function buildChatCompletionsGradePayload(
     messages: [
       {
         role: "system",
-        content: `Esti un profesor de ${subjectNames[exam.subject]} pentru ${competition}. Corectezi conservator, transparent si returnezi numai JSON valid.`,
+        content: gradingSystemPrompt(exam),
       },
       {
         role: "user",
@@ -286,16 +286,12 @@ export function buildMessagesGradePayload(
   context: ExtractedExamContext,
   images: WorkImage[],
 ) {
-  const competition =
-    exam.id.startsWith("olimpiada-") || exam.id.startsWith("olympiad:")
-    ? "Olimpiada de Matematica"
-    : "Bacalaureat";
   return {
     model,
     temperature: 0.1,
     max_tokens: gradingMaxTokens,
     thinking: { type: "disabled" },
-    system: `Esti un profesor de ${subjectNames[exam.subject]} pentru ${competition}. Corectezi conservator, transparent si returnezi numai JSON valid.`,
+    system: gradingSystemPrompt(exam),
     messages: [
       {
         role: "user",
@@ -379,7 +375,7 @@ function normalizedLabel(value: string) {
 
 function subjectMarker(item: GradeResult["breakdown"][number]) {
   const label = normalizedLabel(`${item.section} ${item.item}`);
-  const named = label.match(/subiect(?:ul)?\s+(iii|ii|i)\b/);
+  const named = label.match(/subiect(?:ul)?\s+(?:al\s+)?(iii|ii|i)\b/);
   if (named?.[1]) return named[1].toUpperCase() as "I" | "II" | "III";
   const itemPrefix = normalizedLabel(item.item).match(/^(iii|ii|i)(?:\.|\s|-)/);
   return itemPrefix?.[1]?.toUpperCase() as "I" | "II" | "III" | undefined;
@@ -394,10 +390,6 @@ function physicsArea(item: GradeResult["breakdown"][number]): PhysicsArea | unde
   if (/^(?:aria\s+)?c(?:\.|\s|-)|curent(?:ul)?\s+continuu|electric/.test(section)) return "C";
   if (/^(?:aria\s+)?d(?:\.|\s|-)|optic/.test(section)) return "D";
   return undefined;
-}
-
-function isOlympiadExam(exam?: Pick<Exam, "id" | "platform">): boolean {
-  return !!exam?.platform || !!exam?.id.startsWith("olimpiada-") || !!exam?.id.startsWith("olympiad:");
 }
 
 function recomputeTotals(
@@ -432,21 +424,29 @@ export function recomputeGradeWithOverrides(
   const breakdown = grade.breakdown.map((item, index) => {
     if (!(index in overrides)) return item;
     const override = overrides[index];
-    if (override == null || Number.isNaN(override)) return item;
+    if (!Number.isFinite(override)) return item;
     const clamped = Math.max(
       0,
       Math.min(item.maxPoints, roundedScore(override)),
     );
     return { ...item, awardedPoints: clamped };
   });
+  // Editing points does not verify the evidence, unreadable work or missing
+  // items. Only the automatic points rule can be resolved from points alone.
   const totals = recomputeTotals(breakdown, isOlympiad, grade);
+  const reviewReasons = grade.reviewReasons?.filter((reason) => {
+    if (reason !== officePointsReason || grade.manualReviewNotes.includes(reason)) return true;
+    return !breakdown.some((item, index) =>
+      index in overrides && isOficiuItem(item) && item.maxPoints === 10 && item.awardedPoints === 10,
+    );
+  });
   return {
     ...grade,
     breakdown,
     rawPoints: totals.rawPoints,
     totalScore: totals.totalScore,
-    reviewRequired: false,
-    reviewReasons: grade.reviewReasons,
+    reviewReasons,
+    reviewRequired: grade.reviewReasons?.length ? Boolean(reviewReasons?.length) : grade.reviewRequired,
   };
 }
 
@@ -458,9 +458,12 @@ export function isOficiuItem(item: GradeResult["breakdown"][number]): boolean {
   return /oficiu/.test(label);
 }
 
+const officePointsReason = "Punctele din oficiu trebuie să fie 10 din 10.";
+
 export function reconcileGradeResult(
   result: GradeResult,
   exam: Exam,
+  imageCount?: number,
 ): GradeResult {
   const isOlympiad = isOlympiadExam(exam);
   const maximum = roundedScore(
@@ -489,6 +492,14 @@ export function reconcileGradeResult(
     if (!item.studentEvidence) {
       reviewReasons.add(`Itemul ${item.section} ${item.item} nu indică dovada din lucrare.`);
     }
+    if (imageCount != null && item.studentEvidence) {
+      for (const match of item.studentEvidence.matchAll(/\bpoza\s*(?:nr\.?\s*)?(-?\d+)\b/gi)) {
+        const photo = Number(match[1]);
+        if (photo < 1 || photo > imageCount) {
+          reviewReasons.add(`Itemul ${item.section} ${item.item} indică Poza ${photo}, care nu face parte din lucrarea trimisă.`);
+        }
+      }
+    }
     if (!item.rubricEvidence) {
       reviewReasons.add(`Itemul ${item.section} ${item.item} nu indică regula aplicată din barem.`);
     }
@@ -510,13 +521,26 @@ export function reconcileGradeResult(
       Math.abs(officeItems[0].maxPoints - 10) > scoreTolerance ||
       Math.abs(officeItems[0].awardedPoints - 10) > scoreTolerance
     ) {
-      reviewReasons.add("Punctele din oficiu trebuie să fie 10 din 10.");
+      reviewReasons.add(officePointsReason);
     }
-    if (assessedItems.length < 4) {
+    if (exam.category !== "evaluare-nationala" && assessedItems.length < 4) {
       reviewReasons.add("Corectarea grupează prea multe cerințe și nu oferă o defalcare verificabilă pe itemi.");
     }
 
-    if (exam.subject === "fizica") {
+    if (isRomanianNationalEvaluation(exam)) {
+      const sectionMaxima = { I: 0, II: 0 };
+      for (const item of assessedItems) {
+        const marker = subjectMarker(item);
+        if (marker === "I" || marker === "II") sectionMaxima[marker] += item.maxPoints;
+        else reviewReasons.add("La limba română, fiecare cerință trebuie să aparțină Subiectului I sau II.");
+      }
+      if (
+        Math.abs(sectionMaxima.I - 70) > scoreTolerance ||
+        Math.abs(sectionMaxima.II - 20) > scoreTolerance
+      ) {
+        reviewReasons.add("La Evaluarea Națională, Subiectul I are 70 de puncte și Subiectul II are 20 de puncte.");
+      }
+    } else if (exam.subject === "fizica") {
       const areaSubjects = new Map<PhysicsArea, Set<string>>();
       for (const item of assessedItems) {
         const area = physicsArea(item);
@@ -577,6 +601,7 @@ export function reconcileGradeResult(
 export function parseAiProviderGradeResponse(
   response: unknown,
   exam?: Exam,
+  imageCount?: number,
 ): GradeResult {
   if (!response || typeof response !== "object") {
     throw new Error("Raspuns invalid de la model.");
@@ -604,7 +629,7 @@ export function parseAiProviderGradeResponse(
 
   if ("content" in response) {
     const result = parseGradeFromText(contentToText(response.content));
-    return exam ? reconcileGradeResult(result, exam) : result;
+    return exam ? reconcileGradeResult(result, exam, imageCount) : result;
   }
 
   const choices = "choices" in response ? response.choices : undefined;
@@ -624,11 +649,12 @@ export function parseAiProviderGradeResponse(
       : undefined;
 
   const result = parseGradeFromText(contentToText(content));
-  return exam ? reconcileGradeResult(result, exam) : result;
+  return exam ? reconcileGradeResult(result, exam, imageCount) : result;
 }
 
 export async function collectStreamingGradeResponse(
   response: Response,
+  onEvent?: (event: unknown) => void,
 ): Promise<unknown> {
   const reader = response.body?.getReader();
   if (!reader) {
@@ -643,9 +669,7 @@ export async function collectStreamingGradeResponse(
   try {
     for (;;) {
       const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
+      buffer += done ? decoder.decode() + "\n" : decoder.decode(value, { stream: true });
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() ?? "";
 
@@ -657,6 +681,7 @@ export async function collectStreamingGradeResponse(
 
         try {
           const parsed = JSON.parse(data);
+          onEvent?.(parsed);
           const choices = Array.isArray(parsed.choices) ? parsed.choices : [];
           const first = choices[0];
           if (!first || typeof first !== "object") continue;
@@ -681,6 +706,7 @@ export async function collectStreamingGradeResponse(
           continue;
         }
       }
+      if (done) break;
     }
   } finally {
     reader.releaseLock();

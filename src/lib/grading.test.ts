@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aiGradeJsonSchema,
   buildAiProviderGradePayload,
+  buildGradePrompt,
   buildChatCompletionsGradePayload,
   buildMessagesGradePayload,
   collectStreamingGradeResponse,
@@ -177,6 +178,45 @@ describe("grading adapter", () => {
 
     expect(result.reviewRequired).toBe(false);
     expect(result.reviewReasons).toEqual([]);
+  });
+
+  it("uses the actual olympiad discipline in both provider formats", () => {
+    const olympiad: Exam = {
+      ...exam, category: "olympiad", subject: "fizica", olympiadSubject: "astronomie-si-astrofizica",
+    };
+    for (const endpoint of ["messages", "chat-completions"] as const) {
+      const payload = buildAiProviderGradePayload(
+        endpoint, "example-model", olympiad, { examId: exam.id, subjectText: "", baremText: "" }, [],
+      );
+      const prompt = JSON.stringify(payload);
+      expect(prompt).toContain("Astronomie");
+      expect(prompt).not.toMatch(/Bacalaureat|Matematic[ăa]|Subiectul III|arii tematice/i);
+    }
+  });
+
+  it("uses three sections for national mathematics and two for Romanian", () => {
+    const context = { examId: exam.id, subjectText: "", baremText: "" };
+    const en = { ...exam, category: "evaluare-nationala" as const };
+    const math = buildGradePrompt(en, context);
+    expect(math).toContain("Evaluarea Națională");
+    expect(math).toContain("Subiectul III");
+    expect(math).not.toContain("Bacalaureat");
+    const romanian = buildGradePrompt({ ...en, subject: "romana" }, context);
+    expect(romanian).toContain("Evaluarea Națională");
+    expect(romanian).toContain("70 de puncte");
+    expect(romanian).toContain("20 de puncte");
+    expect(romanian).not.toMatch(/Bacalaureat|Subiectul III/);
+  });
+
+  it("flags every out-of-range photograph even alongside a valid reference", () => {
+    const grade = {
+      ...gradeJson, rawPoints: 100, totalScore: 10,
+      breakdown: [{ ...gradeJson.breakdown[0], studentEvidence: "Poza 1 și poza 99" }],
+    };
+    expect(reconcileGradeResult(grade, platformExam).reviewRequired).toBe(false);
+    const flagged = reconcileGradeResult(grade, platformExam, 1);
+    expect(flagged.reviewRequired).toBe(true);
+    expect(flagged.reviewReasons).toContainEqual(expect.stringContaining("Poza 99"));
   });
 
   it("requires two complete thematic areas for Physics", () => {
@@ -800,7 +840,23 @@ describe("recomputeGradeWithOverrides", () => {
     expect(reduced.breakdown[0].awardedPoints).toBe(18);
     expect(reduced.rawPoints).toBe(88);
     expect(reduced.totalScore).toBe(8.8);
-    expect(reduced.reviewRequired).toBe(false);
+    expect(reduced.reviewRequired).toBe(true);
+    expect(reduced.reviewReasons).toContainEqual(expect.stringContaining("defalcare verificabilă"));
+  });
+
+  it("keeps other item and global review reasons after correcting office points", () => {
+    const baseline = buildBaseline({
+      "Subiectul I": 30, "Subiectul II": 30, "Subiectul III": 30,
+    });
+    baseline.breakdown[0].studentEvidence = "Poza 99";
+    baseline.breakdown[3].awardedPoints = 5;
+    baseline.manualReviewNotes = ["Verifică a doua pagină."];
+    const flagged = reconcileGradeResult(baseline, exam, 2);
+    const adjusted = recomputeGradeWithOverrides(flagged, { 3: 10 }, false);
+    expect(adjusted.reviewRequired).toBe(true);
+    expect(adjusted.reviewReasons).toContainEqual(expect.stringContaining("Poza 99"));
+    expect(adjusted.reviewReasons).toContain("Verifică a doua pagină.");
+    expect(adjusted.reviewReasons).not.toContain("Punctele din oficiu trebuie să fie 10 din 10.");
   });
 
   it("clamps overrides above the item maximum and below zero", () => {

@@ -1,16 +1,7 @@
 import type { Metadata } from "next";
 import type { Exam } from "@/lib/schemas";
 
-function configuredSiteUrl() {
-  const value = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
-  try {
-    return new URL(value).origin;
-  } catch {
-    return "http://localhost:3000";
-  }
-}
-
-export const siteUrl = configuredSiteUrl();
+export const siteUrl = "https://www.iabacu.ro";
 export const siteName = "iabacu";
 export const currentBacYear = 2027;
 export const siteContentUpdatedAt = "2026-11-15";

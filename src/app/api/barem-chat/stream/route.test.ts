@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exams } from "@/lib/exams";
-import { releaseAiUsage } from "@/lib/ai-usage";
+import * as catalog from "@/lib/exams";
+import { claimAiUsage, releaseAiUsage } from "@/lib/ai-usage";
 
 vi.mock("@/lib/ai-usage", () => ({
   claimAiUsage: vi.fn(async () => ({
@@ -44,6 +45,19 @@ describe.skipIf(exams.length === 0)("barem chat streaming API route", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("rejects a rubric identical to the question paper before claiming usage", async () => {
+    vi.spyOn(catalog, "getExamById").mockReturnValueOnce({
+      ...exams[0], baremPdfPath: exams[0].examPdfPath,
+    });
+    const response = await POST(chatRequest({
+      examId: exams[0].id,
+      messages: [{ role: "user", content: "Explică problema 1." }],
+    }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain("baremul");
+    expect(claimAiUsage).not.toHaveBeenCalled();
   });
 
   it("marks an unterminated provider stream as an error", async () => {
@@ -126,13 +140,16 @@ describe.skipIf(exams.length === 0)("barem chat streaming API route", () => {
   });
 
   it("streams model deltas with explicit completion", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         new Response(
           [
+            'data: {"type":"message_start","message":{"model":"actual-stream-model","usage":{"input_tokens":84,"output_tokens":0}}}\n\n',
             'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Pasul 1"}}\n\n',
             'data: {"choices":[{"delta":{"content":" si pasul 2"}}]}\n\n',
+            'data: {"type":"message_delta","usage":{"output_tokens":37}}\n\n',
             "data: [DONE]\n\n",
           ].join(""),
           {
@@ -159,6 +176,10 @@ describe.skipIf(exams.length === 0)("barem chat streaming API route", () => {
     expect(response.headers.get("x-ai-context-barem-pages")).not.toBeNull();
 
     const body = await response.text();
+    expect(log).toHaveBeenCalledWith("ai_request", expect.objectContaining({
+      model: "actual-stream-model", outcome: "success", imageCount: 0,
+      inputTokens: 84, outputTokens: 37,
+    }));
     expect(response.headers.get("content-type")).toContain("application/x-ndjson");
     const events = body
       .trim()
@@ -177,37 +198,6 @@ describe.skipIf(exams.length === 0)("barem chat streaming API route", () => {
         headers: expect.objectContaining({ authorization: "Bearer test-key" }),
       }),
     );
-  });
-
-  it("rejects unsupported content type", async () => {
-    const request = new Request("http://localhost/api/barem-chat/stream", {
-      method: "POST",
-      headers: { "content-type": "text/plain" },
-      body: JSON.stringify({
-        examId: exams[0].id,
-        messages: [{ role: "user", content: "Explica." }],
-      }),
-    });
-    const response = await POST(request);
-    expect(response.status).toBe(415);
-    await expect(response.json()).resolves.toEqual({
-      error: "Conținutul cererii nu este acceptat.",
-    });
-  });
-
-  it("rejects request body exceeding size limit", async () => {
-    const request = new Request("http://localhost/api/barem-chat/stream", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "content-length": String(256 * 1024 + 1),
-      },
-    });
-    const response = await POST(request);
-    expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toEqual({
-      error: "Corpul cererii depășește limita.",
-    });
   });
 
   it("turns a serialized provider error into a stream error", async () => {
@@ -239,5 +229,36 @@ describe.skipIf(exams.length === 0)("barem chat streaming API route", () => {
     expect(events.at(-1)).toEqual(expect.objectContaining({ type: "error" }));
     expect(events).not.toContainEqual({ type: "done" });
     expect(releaseAiUsage).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects unsupported content type", async () => {
+    const request = new Request("http://localhost/api/barem-chat/stream", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({
+        examId: exams[0].id,
+        messages: [{ role: "user", content: "Explica." }],
+      }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(415);
+    await expect(response.json()).resolves.toEqual({
+      error: "Conținutul cererii nu este acceptat.",
+    });
+  });
+
+  it("rejects request body exceeding size limit", async () => {
+    const request = new Request("http://localhost/api/barem-chat/stream", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "content-length": String(256 * 1024 + 1),
+      },
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: "Corpul cererii depășește limita.",
+    });
   });
 });

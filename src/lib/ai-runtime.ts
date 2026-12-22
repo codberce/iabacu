@@ -53,31 +53,61 @@ export async function safelyReleaseAiUsage(
   allowance: AiUsageAllowance | undefined,
 ) {
   if (!allowance || allowance.unlimited) return;
-  if (allowance.bonusCreditId) {
+  try {
     await releaseAiUsage(feature, allowance);
-  } else {
-    await releaseAiUsage(feature);
+  } catch (error) {
+    console.error("ai_usage_release_failed", {
+      feature,
+      error: error instanceof Error ? error.name : "unknown",
+    });
   }
 }
 
-export function logAiRequest(event: {
+export type AiProviderMetrics = {
+  model: string;
+  inputTokens?: number;
+  outputTokens?: number;
+};
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" ? value as Record<string, unknown> : undefined;
+}
+
+// OpenAI reports usage on the response or a final choices-free chunk.
+// Anthropic splits the counters between message_start and message_delta.
+export function captureAiMetrics(metrics: AiProviderMetrics, value: unknown) {
+  const event = record(value);
+  if (!event) return;
+  const message = record(event.message) ?? record(event.response);
+  const model = event.model ?? message?.model;
+  if (typeof model === "string" && model.trim()) metrics.model = model.trim();
+  const usage = record(event.usage ?? message?.usage);
+  if (!usage) return;
+  const input = usage.input_tokens ?? usage.prompt_tokens;
+  const output = usage.output_tokens ?? usage.completion_tokens;
+  if (typeof input === "number" && Number.isSafeInteger(input) && input >= 0) metrics.inputTokens = input;
+  if (typeof output === "number" && Number.isSafeInteger(output) && output >= 0) metrics.outputTokens = output;
+}
+
+export function logAiRequest(event: AiProviderMetrics & {
   requestId: string;
   feature: AiFeature;
-  model: string;
   status:
     | "success"
-    | "stream_started"
     | "provider_error"
     | "invalid_output"
     | "error";
   startedAt: number;
   examId: string;
   inputBytes?: number;
-  inputImages?: number;
+  imageCount?: number;
   providerStatus?: number;
 }) {
   console.info("ai_request", {
+    imageCount: 0,
     ...event,
+    outcome: event.status,
+    pipelineVersion: AI_PIPELINE_VERSION,
     durationMs: Date.now() - event.startedAt,
   });
 }

@@ -28,8 +28,13 @@ try {
   await stat(olympiadPublicRoot);
 } catch {
   hasLocalArchive = false;
-  if (!manifest.assetBaseUrl) {
-    fail("The olympiad asset catalog is missing its source base URL.");
+  if (
+    !process.env.NEXT_PUBLIC_R2_BASE_URL &&
+    !manifest.assetBaseUrl
+  ) {
+    fail(
+      "Local olympiad PDFs are absent and NEXT_PUBLIC_R2_BASE_URL is not configured.",
+    );
   }
 }
 

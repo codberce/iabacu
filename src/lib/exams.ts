@@ -1,3 +1,4 @@
+import { groupExamsByYear as groupByYear } from "@/lib/exam-grouping";
 import { examAliases } from "@/lib/exam-aliases";
 import rawNationalEvaluationMathematics from "@/data/exams-evaluare-nationala-matematica.json";
 import rawNationalEvaluationRomanian from "@/data/exams-evaluare-nationala-romana.json";
@@ -105,19 +106,12 @@ export function getExamById(examId: string): Exam | undefined {
   return exams.find((exam) => exam.id === canonicalId);
 }
 
-export function groupExamsByYear(list: Exam[] = exams): Array<{
-  year: number;
-  exams: Exam[];
-}> {
-  const years = new Map<number, Exam[]>();
-  for (const exam of list) {
-    years.set(exam.year, [...(years.get(exam.year) ?? []), exam]);
-  }
+export function getExamByArchivePdfId(archiveExamId: string): Exam | undefined {
+  const path = resolveBacPdfPath(localArchivePdfPath(`/api/archive-pdf/${archiveExamId}/subject.pdf`));
+  const match = rawBacExams.find((exam) => exam.examPdfPath === path);
+  return match ? getExamById(match.id) : undefined;
+}
 
-  return [...years.entries()]
-    .map(([year, yearExams]) => ({
-      year,
-      exams: yearExams.toSorted((a, b) => a.order - b.order),
-    }))
-    .toSorted((a, b) => b.year - a.year);
+export function groupExamsByYear(list: readonly Exam[] = exams) {
+  return groupByYear(list);
 }

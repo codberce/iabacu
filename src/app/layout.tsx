@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AuthShell } from "@/components/auth-shell";
 import { SiteFooter } from "@/components/site-footer";

@@ -45,6 +45,10 @@ describe("exam manifest helpers", () => {
     expect(grouped.map((group) => group.year)).toEqual([2026, 2025]);
   });
 
+  it("groups the full server catalog when the list is omitted", () => {
+    expect(groupExamsByYear().flatMap((group) => group.exams)).toHaveLength(exams.length);
+  });
+
   it("loads the generated official manifest", () => {
     expect(mathematicsExams.length).toBeGreaterThanOrEqual(40);
     expect(romanianExams.length).toBeGreaterThan(0);

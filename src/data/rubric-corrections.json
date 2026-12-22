@@ -1,0 +1,34 @@
+{
+  "informatica-2025-reserve-rezerva-iunie-iulie": {
+    "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2025/06/E_d_Informatica_2025_sp_MI_C_var_07_LRO.pdf",
+    "baremSourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2025/06/E_d_informatica_2025_sp_MI_bar_07_LRO.pdf",
+    "baremPdfPath": "/exams/informatica/2025/informatica-2025-reserve-rezerva-iunie-iulie-barem.pdf",
+    "sha256": {
+      "exam": "315aacdbc997d15e4749814b4342a1ad8c2b0bdfea90a2802049282941963304",
+      "barem": "08d1185dfb30c7e7e6150f2c8860f2df2872cbfdde9c5a07766a8e2649e97e5d"
+    },
+    "baremTextSha256": "5532d4a6d2f62821a9fc4f30e693f9fec0f5d0ef43a1bbec6a335d057b9d5285"
+  },
+  "en-matematica-2018-model-1175": {
+    "sourceUrl": "https://profesorjitaruionel.com/wp-content/uploads/2017/11/en_matematica_2018_varianta_model.pdf",
+    "baremSourceUrl": "https://profesorjitaruionel.com/wp-content/uploads/2017/11/en_matematica_2018_barem_model.pdf",
+    "baremPdfPath": "/exams/evaluare-nationala/matematica/2018/en-matematica-2018-model-1175-barem.pdf",
+    "sha256": {
+      "exam": "e45ce51f4be0f6b60f4b2d329d7084bb86d21d51aff18738e8df0ad6a46c2300",
+      "barem": "56307054f6db46833d89ad2aabcb28b2dabbbc333f6eef5df46c3ffff1cdb44a"
+    },
+    "baremTextSha256": "61322f5d9093feace7f84153f28e81d4668ed5538fc19b226588c71e062cac33"
+  },
+  "bac-2022-autumn-sesiunea-august": {
+    "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_var_07_LRO.pdf",
+    "baremSourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_bar_07_LRO.pdf",
+    "examPdfPath": "/exams/2022/bac-2022-autumn-sesiunea-august-subiect.pdf",
+    "baremPdfPath": "/exams/2022/bac-2022-autumn-sesiunea-august-barem.pdf",
+    "sha256": {
+      "exam": "e7ea8689d4ae7c93ee3e5f05c71abc61a6405e59a0c6e636ad95bf478bd73b1e",
+      "barem": "743bac666056f518c683ed6126d40c18e7090c60485c2420350f35a0add29c02"
+    },
+    "subjectTextSha256": "cd245765b1743fc4f34a4215c59d54ff23787c496a716fd645b8d37d1ddf6e35",
+    "baremTextSha256": "71dc1222ca8c3dea49d28bf8d3556746d2ad0e8d325507bff505e12dccd27d57"
+  }
+}

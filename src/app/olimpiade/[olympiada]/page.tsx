@@ -1,3 +1,4 @@
+import { gradeLabel } from "@/lib/exam-display";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -25,23 +26,11 @@ import {
 } from "@/lib/olympiad-subjects";
 import { absoluteUrl, createPageMetadata, siteName, siteUrl } from "@/lib/seo";
 
-const gradeAccents = [
-  "border-rose-200 bg-rose-50 text-rose-950",
-  "border-orange-200 bg-orange-50 text-orange-950",
-  "border-amber-200 bg-amber-50 text-amber-950",
-  "border-lime-200 bg-lime-50 text-lime-950",
-  "border-emerald-200 bg-emerald-50 text-emerald-950",
-  "border-cyan-200 bg-cyan-50 text-cyan-950",
-  "border-sky-200 bg-sky-50 text-sky-950",
-  "border-violet-200 bg-violet-50 text-violet-950",
-] as const;
-
 function navigation(subjectId: OlympiadSubjectId, stage?: OlympiadStageSlug): ExamGridNavItem[] {
-  return getOlympiadGradesForSubject(subjectId).map((grade, index) => ({
+  return getOlympiadGradesForSubject(subjectId).map((grade) => ({
     id: String(grade),
-    label: String(grade),
+    label: gradeLabel(grade).replace("Clasa ", ""),
     href: olympiadArchivePathForSubject(subjectId, grade, stage),
-    accent: gradeAccents[index % gradeAccents.length],
   }));
 }
 
@@ -50,17 +39,17 @@ type PageProps = {
   searchParams: Promise<ExamGridSearchParams>;
 };
 
+function readSearchParam(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
   return olympiadSubjects
     .filter((subject) => subject.id !== "matematica")
     .map((subject) => ({ olympiada: subject.path.split("/").at(-1)! }));
-}
-
-function readSearchParam(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -121,7 +110,7 @@ export default async function OlympiadSubjectPage({ params, searchParams }: Page
       exam.profile.endsWith(`clasa a ${grade}-a`),
   );
   const initialSessionFilter = stage ? olympiadSessionTypeForStage(stage.slug) : "all";
-  const title = `${subject.name} · Clasa a ${grade}-a`;
+  const title = `${subject.name} · ${gradeLabel(grade)}`;
 
   return (
     <>

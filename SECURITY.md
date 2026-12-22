@@ -16,10 +16,11 @@ suggested mitigation. Remove real credentials, personal data, student work, and
 other sensitive information from evidence. We aim to acknowledge a report
 within seven days and will coordinate disclosure after a fix is available.
 
-Examples in scope include exposed secrets, injection, cross-site scripting,
-unsafe file handling, malicious archives, and accidental disclosure of work
-sent to the configured AI provider.
+Examples in scope include authentication or authorization bypasses, exposed
+secrets, injection, cross-site scripting, unsafe file handling, quota bypasses,
+and access to another user's saved progress.
 
 Incorrect educational content and ordinary bugs are not security issues; use a
-regular issue for those. Reports about an AI provider should also be sent to
-that provider when the flaw is in its service rather than in this repository.
+regular issue for those. Reports about Clerk, Neon, Cloudflare, Vercel, Resend,
+or an AI provider should also be sent to that provider when the flaw is in its
+service rather than in this repository.

@@ -6,13 +6,20 @@ import {
   parseAiProviderGradeResponse,
   platformGradeContext,
 } from "@/lib/grading";
+import { capabilitiesForExam } from "@/lib/document-integrity";
 import { getExamById } from "@/lib/exams";
 import { getOlympiadWorkspaceByExamId } from "@/lib/competitions";
 import { loadOlympiadContext } from "@/lib/olympiad-context";
 import { normalizeAiProviderConfig, aiProviderHeaders } from "@/lib/ai-provider";
 import { aiUsageErrorResponse, claimAiUsage } from "@/lib/ai-usage";
 import type { AiUsageAllowance } from "@/lib/ai-usage";
-import { unsupportedContentType, requestBodyTooLarge } from "@/lib/api-safety";
+import {
+  RequestBodyTooLargeError,
+  readBoundedFormData,
+  requestBodyTooLarge,
+  unsupportedContentType,
+} from "@/lib/api-safety";
+import { acquireAiSlot } from "@/lib/ai-capacity";
 import {
   validateAndNormalizeWorkImage,
   WorkImageValidationError,
@@ -20,6 +27,7 @@ import {
 } from "@/lib/work-image-validation";
 import {
   aiProviderSignal,
+  captureAiMetrics,
   AI_PIPELINE_VERSION,
   aiRequestError,
   aiRequestHeaders,
@@ -77,8 +85,11 @@ export async function POST(request: Request) {
 
   let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
+    formData = await readBoundedFormData(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return jsonError(error.message, 413);
+    }
     return jsonError("Formular invalid.", 400);
   }
 
@@ -86,6 +97,13 @@ export async function POST(request: Request) {
   const olympiadWorkspace = getOlympiadWorkspaceByExamId(examId);
   const exam = olympiadWorkspace?.exam ?? getExamById(examId);
   if (!exam) return jsonError("Examen necunoscut.", 404);
+
+  if (!capabilitiesForExam(exam).canUseAiGrading) {
+    return jsonError(
+      "Corectarea AI nu este disponibilă pentru această probă. Subiectul și baremul trebuie să fie verificate împreună.",
+      422,
+    );
+  }
 
   const files = formData
     .getAll("work")
@@ -119,16 +137,20 @@ export async function POST(request: Request) {
     return jsonError("Imaginea nu poate fi procesată.", 400);
   }
 
+  const slot = acquireAiSlot("grading");
+  if (!slot.ok) return slot.response;
+
+  const metrics = { model: env.model };
   let allowance: AiUsageAllowance | undefined;
   try {
-    allowance = await claimAiUsage("corrector");
-  } catch (error) {
-    const response = aiUsageErrorResponse(error);
-    if (response) return response;
-    return jsonError("Nu am putut verifica limita zilnică.", 500);
-  }
+    try {
+      allowance = await claimAiUsage("corrector", files.length > 4 ? 5 : 3);
+    } catch (error) {
+      const response = aiUsageErrorResponse(error);
+      if (response) return response;
+      return jsonError("Nu am putut verifica limita zilnică.", 500);
+    }
 
-  try {
     const context =
       platformGradeContext(exam) ??
       (olympiadWorkspace
@@ -138,6 +160,10 @@ export async function POST(request: Request) {
             olympiadWorkspace.solutionDocument,
           )
         : await loadExamContext(exam.contextPath));
+    if (context.examId !== exam.id) {
+      await safelyReleaseAiUsage("corrector", allowance);
+      return jsonError("Documentele nu corespund examenului selectat.", 422);
+    }
     const payload = buildAiProviderGradePayload(
       env.endpointKind,
       env.model,
@@ -158,12 +184,12 @@ export async function POST(request: Request) {
       logAiRequest({
         requestId,
         feature: "corrector",
-        model: env.model,
+        ...metrics,
         status: "provider_error",
         startedAt,
         examId,
         inputBytes: totalBytes,
-        inputImages: files.length,
+        imageCount: files.length,
         providerStatus: response.status,
       });
       return jsonError(
@@ -177,24 +203,25 @@ export async function POST(request: Request) {
 
     const contentType = response.headers.get("content-type") ?? "";
     const providerResponse = contentType.includes("text/event-stream")
-      ? await collectStreamingGradeResponse(response)
+      ? await collectStreamingGradeResponse(response, (event) => captureAiMetrics(metrics, event))
       : await response.json();
+    captureAiMetrics(metrics, providerResponse);
 
-    const parsedResult = parseAiProviderGradeResponse(providerResponse, exam);
+    const parsedResult = parseAiProviderGradeResponse(providerResponse, exam, images.length);
     const result = {
       ...parsedResult,
-      model: env.model,
+      model: metrics.model,
       pipelineVersion: AI_PIPELINE_VERSION,
     };
     logAiRequest({
       requestId,
       feature: "corrector",
-      model: env.model,
+      ...metrics,
       status: "success",
       startedAt,
       examId,
       inputBytes: totalBytes,
-      inputImages: files.length,
+      imageCount: files.length,
     });
     return NextResponse.json(
       { result },
@@ -213,17 +240,19 @@ export async function POST(request: Request) {
     logAiRequest({
       requestId,
       feature: "corrector",
-      model: env.model,
+      ...metrics,
       status: "invalid_output",
       startedAt,
       examId,
       inputBytes: totalBytes,
-      inputImages: files.length,
+      imageCount: files.length,
     });
     return jsonError(
       failure.message,
       failure.status,
       allowance ? aiRequestHeaders(allowance, requestId) : undefined,
     );
+  } finally {
+    slot.release();
   }
 }

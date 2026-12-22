@@ -1,3 +1,4 @@
+import { OlympiadGradePicker } from "@/components/olympiad-grade-picker";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -5,6 +6,7 @@ import {
   getOlympiadStage,
   getOlympiadWorkspaces,
   olympiadArchivePath,
+  olympiadGrades,
   parseOlympiadGrade,
   type OlympiadStageSlug,
 } from "@/lib/competitions";
@@ -57,14 +59,18 @@ export default async function OlympiadArchivePage({
   if (!stage) notFound();
 
   const grade = parseOlympiadGrade((await searchParams).clasa);
-  if (!grade) {
-    redirect(
-      `/olimpiade/olimpiada-de-matematica?etapa=${stage.slug}`,
-    );
-  }
-
   const resolved = resolveSelection(stage.slug, selection);
   if (!resolved) notFound();
+  if (!grade) {
+    const grades = olympiadGrades.filter((candidate) =>
+      getOlympiadWorkspaces({ stage: stage.slug, grade: candidate, ...resolved }).length > 0);
+    if (!grades.length) notFound();
+    return <OlympiadGradePicker selection={{
+      path: `/olimpiade/olimpiada-de-matematica/${stage.slug}/${selection.join("/")}`,
+      label: [stage.name, resolved.county, resolved.year].filter(Boolean).join(" · "),
+      grades,
+    }} />;
+  }
   const workspace = getOlympiadWorkspaces({
     stage: stage.slug,
     grade,

@@ -1199,14 +1199,14 @@
       "sourceFingerprint": "986252c83ecccfd1bdb8b4b8320a69aebb7531987e4d0eb96949294dd5f5fb0b",
       "documents": {
         "subject": {
-          "primaryCopyId": "bac-2022-autumn-sesiunea-august-subject-854668ab7ff3",
+          "primaryCopyId": "bac-2022-autumn-sesiunea-august-subject-e7ea8689d4ae",
           "copies": [
             {
-              "id": "bac-2022-autumn-sesiunea-august-subject-854668ab7ff3",
+              "id": "bac-2022-autumn-sesiunea-august-subject-e7ea8689d4ae",
               "role": "subject",
-              "assetSha256": "854668ab7ff3911f637aed493c8d27cca1563c4a1199de1de5a920bc07288347",
+              "assetSha256": "e7ea8689d4ae7c93ee3e5f05c71abc61a6405e59a0c6e636ad95bf478bd73b1e",
               "sourceKind": "vetted-mirror",
-              "sourceUrl": "https://heiprofu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_var_03_LRO.pdf",
+              "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_var_07_LRO.pdf",
               "language": "LRO",
               "pdfPath": "/exams/2022/bac-2022-autumn-sesiunea-august-subiect.pdf",
               "verificationStatus": "verified-copy"
@@ -1214,14 +1214,14 @@
           ]
         },
         "rubric": {
-          "primaryCopyId": "bac-2022-autumn-sesiunea-august-rubric-bba4a4b1b6a6",
+          "primaryCopyId": "bac-2022-autumn-sesiunea-august-rubric-743bac666056",
           "copies": [
             {
-              "id": "bac-2022-autumn-sesiunea-august-rubric-bba4a4b1b6a6",
+              "id": "bac-2022-autumn-sesiunea-august-rubric-743bac666056",
               "role": "rubric",
-              "assetSha256": "bba4a4b1b6a6f983f9b002e1e72c1e0e6126cd2536c68ad24a5ac156a26a6b3d",
+              "assetSha256": "743bac666056f518c683ed6126d40c18e7090c60485c2420350f35a0add29c02",
               "sourceKind": "vetted-mirror",
-              "sourceUrl": "https://heiprofu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_bar_03_LRO.pdf",
+              "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_bar_07_LRO.pdf",
               "language": "LRO",
               "pdfPath": "/exams/2022/bac-2022-autumn-sesiunea-august-barem.pdf",
               "verificationStatus": "verified-copy"
@@ -9193,7 +9193,7 @@
               "role": "subject",
               "assetSha256": "315aacdbc997d15e4749814b4342a1ad8c2b0bdfea90a2802049282941963304",
               "sourceKind": "vetted-mirror",
-              "sourceUrl": "https://s3.arhivabac.com/arhivabac/crawled-exams/pbinfo/informatica/2025/1iunie/E_d_Informatica_2025_sp_MI_C_var_07_LRO.pdf",
+              "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2025/06/E_d_Informatica_2025_sp_MI_C_var_07_LRO.pdf",
               "language": "LRO",
               "pdfPath": "/exams/informatica/2025/informatica-2025-reserve-rezerva-iunie-iulie-subiect.pdf",
               "verificationStatus": "verified-copy"
@@ -9201,14 +9201,14 @@
           ]
         },
         "rubric": {
-          "primaryCopyId": "informatica-2025-reserve-rezerva-iunie-iulie-rubric-710aa56a1ef7",
+          "primaryCopyId": "informatica-2025-reserve-rezerva-iunie-iulie-rubric-08d1185dfb30",
           "copies": [
             {
-              "id": "informatica-2025-reserve-rezerva-iunie-iulie-rubric-710aa56a1ef7",
+              "id": "informatica-2025-reserve-rezerva-iunie-iulie-rubric-08d1185dfb30",
               "role": "rubric",
-              "assetSha256": "710aa56a1ef7e420199909b8b9663db7a15e1166b68b011984823a6aee5c4fb6",
+              "assetSha256": "08d1185dfb30c7e7e6150f2c8860f2df2872cbfdde9c5a07766a8e2649e97e5d",
               "sourceKind": "vetted-mirror",
-              "sourceUrl": "https://s3.arhivabac.com/arhivabac/crawled-exams/pbinfo/informatica/2025/1iunie/E_d_informatica_2025_sp_MI_bar_01_LRO.pdf",
+              "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2025/06/E_d_informatica_2025_sp_MI_bar_07_LRO.pdf",
               "language": "LRO",
               "pdfPath": "/exams/informatica/2025/informatica-2025-reserve-rezerva-iunie-iulie-barem.pdf",
               "verificationStatus": "verified-copy"
@@ -69836,6 +69836,30 @@
       "canonicalId": "archive-logica-143",
       "reason": "content-equivalent",
       "decidedAt": "2026-07-15"
+    },
+    {
+      "fromId": "archive-informatica-1242",
+      "canonicalId": "informatica-2025-final-sesiunea-iunie-iulie",
+      "reason": "binary-identical",
+      "decidedAt": "2026-12-22"
+    },
+    {
+      "fromId": "archive-informatica-1244",
+      "canonicalId": "informatica-2025-reserve-rezerva-iunie-iulie",
+      "reason": "legacy-route",
+      "decidedAt": "2026-12-22"
+    },
+    {
+      "fromId": "archive-matematica-149",
+      "canonicalId": "bac-2022-special-sesiunea-speciala",
+      "reason": "binary-identical",
+      "decidedAt": "2026-12-22"
+    },
+    {
+      "fromId": "archive-matematica-153",
+      "canonicalId": "bac-2022-autumn-sesiunea-august",
+      "reason": "binary-identical",
+      "decidedAt": "2026-12-22"
     }
   ]
 }

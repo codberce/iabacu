@@ -826,9 +826,9 @@
       "localId": "informatica-2025-final-sesiunea-iunie-iulie",
       "externalId": "archive-informatica-1242",
       "canonicalId": "informatica-2025-final-sesiunea-iunie-iulie",
-      "decision": "manual-review",
-      "reason": "metadata-candidate",
-      "decidedAt": "2026-07-15",
+      "decision": "merge",
+      "reason": "binary-identical",
+      "decidedAt": "2026-12-22",
       "evidence": {
         "candidateKey": "informatica|2025|final|mateinfomicc",
         "localSha256": {
@@ -836,19 +836,19 @@
           "rubric": "710aa56a1ef7e420199909b8b9663db7a15e1166b68b011984823a6aee5c4fb6"
         },
         "externalSha256": {
-          "subject": "0000000000000000000000000000000000000000000000000000000000000000",
-          "rubric": "0000000000000000000000000000000000000000000000000000000000000000"
+          "subject": "76ebb9daf094b6ec02f88ccdc919160a6805229a4efd1af08a6e34e6542cf0f5",
+          "rubric": "710aa56a1ef7e420199909b8b9663db7a15e1166b68b011984823a6aee5c4fb6"
         },
-        "note": "Metadata alone cannot establish a merge; this record remains pending review until immutable hashes or page-text fingerprints are compared."
+        "note": "Both documents match the June final."
       }
     },
     {
       "localId": "informatica-2025-final-sesiunea-iunie-iulie",
       "externalId": "archive-informatica-1244",
-      "canonicalId": "informatica-2025-final-sesiunea-iunie-iulie",
-      "decision": "manual-review",
-      "reason": "metadata-candidate",
-      "decidedAt": "2026-07-15",
+      "canonicalId": "informatica-2025-reserve-rezerva-iunie-iulie",
+      "decision": "distinct",
+      "reason": "reserve-variant",
+      "decidedAt": "2026-12-22",
       "evidence": {
         "candidateKey": "informatica|2025|final|mateinfomicc",
         "localSha256": {
@@ -856,10 +856,10 @@
           "rubric": "710aa56a1ef7e420199909b8b9663db7a15e1166b68b011984823a6aee5c4fb6"
         },
         "externalSha256": {
-          "subject": "0000000000000000000000000000000000000000000000000000000000000000",
-          "rubric": "0000000000000000000000000000000000000000000000000000000000000000"
+          "subject": "315aacdbc997d15e4749814b4342a1ad8c2b0bdfea90a2802049282941963304",
+          "rubric": "710aa56a1ef7e420199909b8b9663db7a15e1166b68b011984823a6aee5c4fb6"
         },
-        "note": "Metadata alone cannot establish a merge; this record remains pending review until immutable hashes or page-text fingerprints are compared."
+        "note": "The subject matches the reserve paper (variant 7). The mirror reused the June final rubric (variant 1). Route to the corrected reserve pair."
       }
     },
     {

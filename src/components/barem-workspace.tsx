@@ -1,28 +1,32 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { capabilitiesForExam } from "@/lib/document-integrity";
+import { PairedExamDesk, useExerciseNavigation, type ExerciseItem } from "@/components/paired-exam-desk";
+import { WorkspaceHeader } from "@/components/workspace-controls";
 import {
-  ArrowLeft,
   BookOpenCheck,
   Check,
   ChevronRight,
+  Clock,
   Copy,
-  FileText,
   RotateCcw,
   Send,
-  Sparkles,
   Square,
 } from "lucide-react";
 import {
-  AiFeatureAccessCard,
   AiFeatureAccessSkeleton,
   useAiFeatureAccess,
 } from "@/components/ai-feature-access";
-import { PlatformTaskPanel } from "@/components/platform-task-panel";
 import type { BaremChatMessage, BaremCitation } from "@/lib/barem-chat";
 import type { Exam } from "@/lib/schemas";
+import { examDurationSeconds } from "@/lib/exam-rules";
+import { readBrowserStorage } from "@/lib/safe-browser-storage";
+import { withReturnPath } from "@/lib/return-path";
+import { formatDuration, remainingSeconds } from "@/lib/timer";
 import {
   dismissBaremChatSession,
   getBaremChatSession,
@@ -38,11 +42,6 @@ import {
   writeWorkspace,
 } from "@/lib/workspace-store";
 
-const PdfViewer = dynamic(
-  () => import("@/components/pdf-viewer").then((mod) => mod.PdfViewer),
-  { ssr: false },
-);
-
 const AiMessage = dynamic(
   () => import("@/components/ai-message").then((mod) => mod.AiMessage),
   { ssr: false },
@@ -50,11 +49,10 @@ const AiMessage = dynamic(
 
 type BaremWorkspaceProps = {
   exam: Exam;
+  exerciseItems?: readonly ExerciseItem[];
   backHref?: string;
   subjectHref?: string;
 };
-
-type ActivePanel = "barem" | "chat";
 
 type ChatGrounding = {
   target?: string;
@@ -84,14 +82,66 @@ function starterPrompts(exam: Exam) {
   ];
 }
 
+function subjectPageHref(subjectHref: string, page: number) {
+  const [path, fragment] = subjectHref.split("#");
+  const params = new URLSearchParams(fragment);
+  params.set("page", String(page));
+  return `${path}#${params}`;
+}
+
+function readRunningTimer(exam: Exam) {
+  const value = readBrowserStorage(`exam-timer:${exam.id}`);
+  if (!value) return null;
+  try {
+    const { wasRunning, elapsed, leftAt } = JSON.parse(value);
+    if (wasRunning !== true || !Number.isFinite(leftAt) || leftAt > Date.now() ||
+        !Number.isFinite(elapsed) || elapsed < 0) return null;
+    const remaining = remainingSeconds(leftAt, Date.now(), examDurationSeconds(exam) - elapsed);
+    return remaining > 0 ? remaining : null;
+  } catch {
+    return null;
+  }
+}
+
+function BaremTimer({ exam }: { exam: Exam }) {
+  const [remaining, setRemaining] = useState(() => readRunningTimer(exam));
+  const active = remaining !== null;
+  useEffect(() => {
+    const update = () => setRemaining(readRunningTimer(exam));
+    const interval = active ? window.setInterval(update, 1000) : undefined;
+    window.addEventListener("storage", update);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("storage", update);
+    };
+  }, [active, exam]);
+
+  if (remaining === null) return null;
+  return (
+    <span role="timer" aria-label="Timp rămas" className="inline-flex items-center gap-1.5 px-2 text-sm tabular-nums text-zinc-700">
+      <Clock className="h-4 w-4" aria-hidden="true" />
+      {formatDuration(remaining)}
+    </span>
+  );
+}
+
 export function BaremWorkspace({
   exam,
   backHref,
   subjectHref,
+  exerciseItems,
 }: BaremWorkspaceProps) {
-  const { isLoading: isAiAccessLoading, isLocked: isAiLocked, userId } =
+  const [comparing, setComparing] = useState(false);
+  const subjectPath = `/exam/${exam.id}`;
+  const subjectLink = subjectHref ?? (backHref ? withReturnPath(subjectPath, backHref) : subjectPath);
+  const navigation = useExerciseNavigation(exerciseItems, subjectLink);
+  const { isConfigured, isLoading: isAiAccessLoading, isLocked: isAiLocked, userId } =
     useAiFeatureAccess();
-  const [activePanel, setActivePanel] = useState<ActivePanel>("barem");
+  const { canUseRubricAssistant, rubricMismatch, canCompare } = capabilitiesForExam(exam);
+  const hasAssistant = isConfigured && !exam.platform && canUseRubricAssistant;
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const showAssistant = hasAssistant && assistantOpen;
+  const showSidePanel = showAssistant && !isAiLocked;
   const [messages, setMessages] = useState<UiChatMessage[]>(
     () => readWorkspace(exam.id, null).chat?.messages ?? [],
   );
@@ -104,7 +154,7 @@ export function BaremWorkspace({
     page: number;
     requestId: number;
     citations?: BaremCitation[];
-  }>();
+  } | undefined>();
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const messagesFingerprintRef = useRef<string | null>(null);
@@ -140,28 +190,31 @@ export function BaremWorkspace({
     if (userId) void saveWorkspace(exam.id, { chat });
   }, [exam.id, messages, userId]);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- hydrate the UI from the external session store */
   useEffect(() => {
     if (!chatSession || chatSession.status === "streaming") return;
-    if (chatSession.content) {
-      setMessages([
-        ...(chatSession.baseMessages as UiChatMessage[]),
-        {
-          role: "assistant",
-          content: chatSession.content,
-          isComplete: chatSession.status === "done",
-          grounding: chatSession.grounding,
-          requestId: chatSession.requestId,
-        },
-      ]);
-    } else {
-      setMessages(chatSession.baseMessages as UiChatMessage[]);
-    }
-    if (chatSession.status === "error") setError(chatSession.error ?? "Explicația nu a putut fi generată.");
-    if (chatSession.remaining) setRemainingQuestions(chatSession.remaining);
-    dismissBaremChatSession(exam.id);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (chatSession.content) {
+        setMessages([
+          ...(chatSession.baseMessages as UiChatMessage[]),
+          {
+            role: "assistant",
+            content: chatSession.content,
+            isComplete: chatSession.status === "done",
+            grounding: chatSession.grounding,
+            requestId: chatSession.requestId,
+          },
+        ]);
+      } else {
+        setMessages(chatSession.baseMessages as UiChatMessage[]);
+      }
+      if (chatSession.status === "error") setError(chatSession.error ?? "Explicația nu a putut fi generată.");
+      if (chatSession.remaining) setRemainingQuestions(chatSession.remaining);
+      dismissBaremChatSession(exam.id);
+    });
+    return () => { cancelled = true; };
   }, [chatSession, exam.id]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!userId) return;
@@ -175,18 +228,25 @@ export function BaremWorkspace({
   }, [exam.id, userId]);
 
   useEffect(() => {
+    if (!hasAssistant || isAiLocked || isAiAccessLoading) return;
+
     function handleSlash(event: KeyboardEvent) {
-      if (event.key !== "/" || isAiLocked) return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
-        return;
-      }
+      if (event.key !== "/" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [contenteditable], [role="textbox"], dialog, [role="dialog"]'))) return;
       event.preventDefault();
+      // Mount the composer before focusing it, within the same keyboard gesture.
+      flushSync(() => setAssistantOpen(true));
       textareaRef.current?.focus();
     }
     window.addEventListener("keydown", handleSlash);
     return () => window.removeEventListener("keydown", handleSlash);
-  }, [isAiLocked]);
+  }, [hasAssistant, isAiAccessLoading, isAiLocked]);
+
+  function focusBarem(page: number, citations?: BaremCitation[]) {
+    if (!window.matchMedia?.("(min-width: 64rem)").matches) setAssistantOpen(false);
+    setBaremFocus((current) => ({ page, citations, requestId: (current?.requestId ?? 0) + 1 }));
+  }
 
   function stopMessage() {
     stopBaremChatSession(exam.id);
@@ -203,7 +263,6 @@ export function BaremWorkspace({
 
   function sendStarterPrompt(prompt: string) {
     setDraft(prompt);
-    setActivePanel("chat");
     requestAnimationFrame(() => {
       textareaRef.current?.form?.requestSubmit();
     });
@@ -222,7 +281,7 @@ export function BaremWorkspace({
   }
 
   function retryIncompleteMessage(index: number) {
-    if (isSending) return;
+    if (!hasAssistant || isAiLocked || isSending) return;
     const partial = messages[index];
     const question = messages[index - 1];
     if (
@@ -243,7 +302,7 @@ export function BaremWorkspace({
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isAiLocked) return;
+    if (!hasAssistant || isAiLocked) return;
     const content = draft.trim();
     if (!content || isSending) return;
 
@@ -262,103 +321,72 @@ export function BaremWorkspace({
   }
 
   return (
-    <section aria-labelledby="barem-workspace-title" className="min-h-[calc(100vh-3.5rem)] bg-[#f3f5f1] text-zinc-950">
-      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full min-w-0 max-w-[1800px] flex-col gap-3 p-3 lg:grid lg:h-[calc(100dvh-3.5rem)] lg:min-h-[540px] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-4">
-        <header className="grid min-h-0 gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.035)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link
-              href={backHref ?? `/${exam.subject}`}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950"
-              aria-label="Înapoi la lista de examene"
-              title="Înapoi"
+    <section aria-labelledby="barem-workspace-title" className="bg-background text-zinc-950">
+      <div className={`mx-auto flex w-full min-w-0 flex-col gap-3 p-3 lg:p-4 ${exam.platform
+        ? "max-w-3xl py-7 sm:py-10"
+        : "max-w-[1800px] lg:grid lg:h-[calc(100dvh-3.5rem)] lg:min-h-[540px] lg:grid-rows-[auto_minmax(0,1fr)]"}`}>
+        <WorkspaceHeader
+          exam={exam}
+          kind="barem"
+          backHref={backHref}
+          pairedHref={navigation.href}
+          tools={navigation.tools}
+          rubricMismatch={rubricMismatch}
+          comparison={canCompare && !exam.platform ? {
+            active: comparing && !showSidePanel,
+            toggle: () => {
+              setComparing(showSidePanel || !comparing);
+              setAssistantOpen(false);
+            },
+          } : undefined}
+          ai={hasAssistant ? {
+            open: showAssistant,
+            locked: isAiLocked,
+            toggle: () => setAssistantOpen((open) => !open),
+          } : undefined}
+          timer={!exam.platform && <BaremTimer exam={exam} />}
+        />
+
+        <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-rows-1 ${showSidePanel ? "lg:grid-cols-[minmax(0,1fr)_410px]" : ""}`}>
+          {!exam.platform && (
+            <section
+              className={`min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:block lg:min-h-0 ${
+                showSidePanel ? "hidden" : "block"
+              }`}
             >
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-            <div className="min-w-0">
-              <h1 id="barem-workspace-title" className="truncate text-xl font-semibold leading-6">
-                {exam.sessionLabel}
-              </h1>
-              <p className="truncate text-sm text-zinc-600">
-                {exam.dateLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Link
-              href={subjectHref ?? `/exam/${exam.id}`}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm font-semibold text-zinc-800 transition hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950"
-            >
-              <FileText className="h-4 w-4" />
-              <span>{exam.platform ? "Probă" : "Subiect"}</span>
-            </Link>
-          </div>
-        </header>
-
-        <nav aria-label="Panou mobil" className={`${exam.platform ? "grid-cols-1" : "grid-cols-2"} grid gap-1 rounded-xl bg-zinc-200/70 p-1 lg:hidden`}>
-          <button
-            type="button"
-            onClick={() => setActivePanel("barem")}
-            className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition ${
-              activePanel === "barem"
-                ? "bg-white text-zinc-950 shadow-sm"
-                : "text-zinc-600 hover:text-zinc-950"
-            }`}
-          >
-            {exam.platform ? "Platformă" : "Barem"}
-          </button>
-          {!exam.platform ? <button
-            type="button"
-            onClick={() => {
-              setActivePanel("chat");
-            }}
-            className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition ${
-              activePanel === "chat"
-                ? "bg-white text-zinc-950 shadow-sm"
-                : "text-zinc-600 hover:text-zinc-950"
-            }`}
-          >
-            Întreabă
-          </button> : null}
-        </nav>
-
-        <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-rows-1 ${exam.platform ? "" : "lg:grid-cols-[minmax(0,1fr)_410px]"}`}>
-          <section
-            className={`min-h-[420px] min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.04)] lg:block lg:min-h-0 ${
-              activePanel === "barem" ? "block" : "hidden"
-            }`}
-          >
-            {exam.platform ? (
-              <PlatformTaskPanel platform={exam.platform} view="barem" />
-            ) : (
-              <PdfViewer
-                src={exam.baremPdfPath}
-                title={`Barem ${exam.title}`}
-                focusPage={baremFocus?.page}
-                focusRequestId={baremFocus?.requestId}
-                focusCitations={baremFocus?.citations}
+              <PairedExamDesk
+                key={exam.id}
+                exam={exam}
+                primary="barem"
+                comparing={comparing}
+                showMobileExercises={navigation.tools.open}
+                aiOpen={showSidePanel}
+                exerciseItems={exerciseItems}
+                onSelect={(item) => { setBaremFocus(undefined); navigation.select(item); }}
+                activeItem={navigation.item?.itemKey}
+                subjectPage={navigation.subjectPage}
+                baremFocus={baremFocus ?? navigation.baremFocus}
               />
-            )}
-          </section>
+            </section>
+          )}
 
-          {!exam.platform ? <aside
-            className={`min-h-[520px] min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.04)] lg:block lg:min-h-0 ${
-              activePanel === "chat" ? "block" : "hidden"
-            }`}
+          {showSidePanel ? <aside
+            id="workspace-ai-panel"
+            aria-label="Asistent barem"
+            className="order-first min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:order-last lg:min-h-0"
           >
             <section className="flex h-full min-h-0 flex-col overflow-hidden">
               <div className="shrink-0 border-b border-zinc-100 px-4 py-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="flex items-center gap-2 text-lg font-semibold leading-6">
-                    <Sparkles className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                    Asistent AI
+                    Asistent barem
                   </h2>
                   <div className="flex items-center gap-2">
                     {remainingQuestions ? (
                       <span className="hidden text-xs font-semibold text-zinc-500 sm:inline">
                         {remainingQuestions === "unlimited"
                           ? "Nelimitat"
-                          : `${remainingQuestions} rămase`}
+                          : `${remainingQuestions} unități`}
                       </span>
                     ) : null}
                     {displayedMessages.length > 0 ? (
@@ -381,10 +409,6 @@ export function BaremWorkspace({
                 <div className="min-h-0 flex-1">
                   <AiFeatureAccessSkeleton />
                 </div>
-              ) : isAiLocked ? (
-                <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
-                  <AiFeatureAccessCard kind="questions" />
-                </div>
               ) : (
                 <>
               <div
@@ -406,7 +430,7 @@ export function BaremWorkspace({
                           key={prompt}
                           type="button"
                           onClick={() => sendStarterPrompt(prompt)}
-                          className="group flex min-h-10 items-center justify-between gap-3 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2 text-left text-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md"
+                          className="group flex min-h-10 items-center justify-between gap-3 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2 text-left text-zinc-800 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md"
                         >
                           <span className="font-semibold">
                             {prompt}
@@ -467,18 +491,7 @@ export function BaremWorkspace({
                                             <button
                                               key={citation.page}
                                               type="button"
-                                              onClick={() => {
-                                                const citations =
-                                                  message.grounding?.citations;
-                                                setActivePanel("barem");
-                                                setBaremFocus((current) => ({
-                                                  page: citation.page,
-                                                  citations,
-                                                  requestId:
-                                                    (current?.requestId ?? 0) +
-                                                    1,
-                                                }));
-                                              }}
+                                              onClick={() => focusBarem(citation.page, message.grounding?.citations)}
                                               className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 font-semibold text-emerald-900 transition hover:border-emerald-700 hover:bg-emerald-100"
                                               title="Arată pasajul citat în barem"
                                             >
@@ -491,30 +504,22 @@ export function BaremWorkspace({
                                     message.grounding.baremPages.length > 0 ? (
                                       <button
                                         type="button"
-                                        onClick={() => {
-                                          setActivePanel("barem");
-                                          setBaremFocus((current) => ({
-                                            page:
-                                              message.grounding?.baremPages[0] ??
-                                              1,
-                                            requestId:
-                                              (current?.requestId ?? 0) + 1,
-                                          }));
-                                        }}
+                                        onClick={() => focusBarem(message.grounding?.baremPages[0] ?? 1)}
                                         className="border border-zinc-300 bg-white px-2 py-1 font-semibold text-zinc-700 hover:border-zinc-900 hover:text-zinc-950"
                                       >
                                         Barem p. {message.grounding.baremPages.join(", ")}
                                       </button>
                                     ) : null}
-                                    {message.grounding.subjectPages.length > 0 ? (
+                                    {message.grounding.subjectPages.map((page) => (
                                       <Link
-                                        href={`/exam/${exam.id}`}
+                                        key={page}
+                                        href={subjectPageHref(subjectLink, page)}
                                         className="border border-zinc-300 bg-white px-2 py-1 font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-950"
                                         title="Deschide subiectul"
                                       >
-                                        Subiect p. {message.grounding.subjectPages.join(", ")}
+                                        Subiect p. {page}
                                       </Link>
-                                    ) : null}
+                                    ))}
                                   </div>
                                 </div>
                               ) : null}

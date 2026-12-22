@@ -1,27 +1,23 @@
-const progressFloor = 0;
-const progressCeil = 95;
-const baseGradingTimeMs = 9_000;
-const perImageTimeMs = 80;
+export const gradingStages = {
+  preparing: "Se pregătesc fotografiile",
+  grading: "Se corectează lucrarea",
+  done: "Rezultatul este gata",
+} as const;
 
-export const gradingStages: { atMs: number; message: string }[] = [
-  { atMs: 0, message: "Pregătim pozele pentru trimitere…" },
-  { atMs: 2_000, message: "Trimitem lucrarea la corectorul AI…" },
-  { atMs: 5_000, message: "Corectorul citește pozele tale…" },
-  { atMs: 7_000, message: "Comparăm răspunsurile cu baremul oficial…" },
-  { atMs: 8_500, message: "Calculăm punctajul pe fiecare item…" },
-];
+export type GradingStage = keyof typeof gradingStages;
 
-export function gradingProgress(elapsedMs: number, imageCount: number = 1): number {
-  if (elapsedMs <= 0) return progressFloor;
-  const expectedTimeMs = baseGradingTimeMs + (imageCount - 1) * perImageTimeMs;
-  const raw = 100 * (1 - 1 / (1 + elapsedMs / expectedTimeMs));
-  return Math.max(progressFloor, Math.min(progressCeil, Math.round(raw)));
+// The numeric API is only called while a grading session is running.
+// This is the position of the current step, never a provider time estimate.
+function activeStage(stage: GradingStage | number): GradingStage {
+  return typeof stage === "number" ? "grading" : stage;
 }
 
-export function gradingStageMessage(elapsedMs: number): string {
-  let message = gradingStages[0].message;
-  for (const stage of gradingStages) {
-    if (elapsedMs >= stage.atMs) message = stage.message;
-  }
-  return message;
+export function gradingProgress(elapsedMs: number, imageCount?: number): number;
+export function gradingProgress(stage: GradingStage): number;
+export function gradingProgress(stage: GradingStage | number): number {
+  return { preparing: 0, grading: 50, done: 100 }[activeStage(stage)];
+}
+
+export function gradingStageMessage(stage: GradingStage | number): string {
+  return gradingStages[activeStage(stage)];
 }

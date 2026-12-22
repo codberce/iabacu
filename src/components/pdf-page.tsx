@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PDFDocumentProxy, RenderTask, TextLayer as PDFTextLayer } from "pdfjs-dist";
+import type { PDFPageProxy, RenderTask, TextLayer as PDFTextLayer } from "pdfjs-dist";
 import { clearCitedHighlights, highlightCitedText } from "@/lib/pdf-highlight";
 import { syncTextLayerSpanWidths } from "@/lib/pdf-text-layer";
 
 type PdfPageProps = {
-  pdf: PDFDocumentProxy;
-  pageNumber: number;
+  page: PDFPageProxy;
+  TextLayer: typeof PDFTextLayer;
   width: number;
   title: string;
-  eager?: boolean;
+  active: boolean;
   onError: () => void;
   marks?: string[];
   marksRequestId?: number;
@@ -18,11 +18,11 @@ type PdfPageProps = {
 };
 
 export function PdfPage({
-  pdf,
-  pageNumber,
+  page,
+  TextLayer,
   width,
   title,
-  eager = false,
+  active,
   onError,
   marks,
   marksRequestId,
@@ -32,88 +32,57 @@ export function PdfPage({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const lastScrolledRequestRef = useRef<number | null>(null);
-  const [isVisible, setIsVisible] = useState(eager);
+  const readyRef = useRef(false);
   const [textLayerVersion, setTextLayerVersion] = useState(0);
-  const [pageRatio, setPageRatio] = useState(Math.SQRT2);
+  const base = page.getViewport({ scale: 1 });
+  const cssScale = width / base.width;
 
   useEffect(() => {
-    if (eager || isVisible) return;
-    const element = rootRef.current;
-    if (!element || typeof IntersectionObserver === "undefined") {
-      setIsVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "800px 0px" },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [eager, isVisible]);
-
-  useEffect(() => {
-    if (!isVisible || width <= 0) return;
+    const root = rootRef.current;
     const canvas = canvasRef.current;
-    const textLayerContainer = textLayerRef.current;
-    if (!canvas || !textLayerContainer) return;
-    const currentCanvas = canvas;
-    const currentTextLayerContainer = textLayerContainer;
+    const container = textLayerRef.current;
+    if (!active || !root || !canvas || !container) return;
 
     let cancelled = false;
     let renderTask: RenderTask | undefined;
     let textLayer: PDFTextLayer | undefined;
 
-    async function renderPage() {
+    async function renderPage(canvas: HTMLCanvasElement, container: HTMLDivElement) {
       try {
-        const { TextLayer } = await import("pdfjs-dist");
-        const page = await pdf.getPage(pageNumber);
-        if (cancelled) return;
-        const baseViewport = page.getViewport({ scale: 1 });
-        setPageRatio(baseViewport.height / baseViewport.width);
-        const cssScale = width / baseViewport.width;
         const cssViewport = page.getViewport({ scale: cssScale });
         const outputScale = Math.min(window.devicePixelRatio || 1, 2);
         const renderViewport = page.getViewport({ scale: cssScale * outputScale });
-        const context = currentCanvas.getContext("2d");
-        if (!context) return;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          onError();
+          return;
+        }
 
-        currentCanvas.width = Math.floor(renderViewport.width);
-        currentCanvas.height = Math.floor(renderViewport.height);
-        currentCanvas.style.width = `${Math.floor(cssViewport.width)}px`;
-        currentCanvas.style.height = `${Math.floor(cssViewport.height)}px`;
-        currentTextLayerContainer.style.setProperty("--total-scale-factor", `${cssScale}`);
-        currentTextLayerContainer.style.setProperty("--scale-round-x", "1px");
-        currentTextLayerContainer.style.setProperty("--scale-round-y", "1px");
+        canvas.width = Math.floor(renderViewport.width);
+        canvas.height = Math.floor(renderViewport.height);
+        canvas.style.width = `${Math.floor(cssViewport.width)}px`;
+        canvas.style.height = `${Math.floor(cssViewport.height)}px`;
+        container.style.setProperty("--total-scale-factor", `${cssScale}`);
+        container.style.setProperty("--scale-round-x", "1px");
+        container.style.setProperty("--scale-round-y", "1px");
 
-        renderTask = page.render({ canvas: currentCanvas, canvasContext: context, viewport: renderViewport });
+        renderTask = page.render({ canvas, canvasContext: context, viewport: renderViewport });
         await renderTask.promise;
         if (cancelled) return;
 
-        currentTextLayerContainer.replaceChildren();
         const textContent = await page.getTextContent();
+        if (cancelled) return;
         textLayer = new TextLayer({
           textContentSource: textContent,
-          container: currentTextLayerContainer,
+          container,
           viewport: cssViewport,
         });
         await textLayer.render();
-        // pdf.js leaves single-character spans (most math symbols) with
-        // fallback-font widths, so selection hitboxes miss the drawn
-        // glyphs. Re-sync them to the exact PDF advances.
-        syncTextLayerSpanWidths(
-          currentTextLayerContainer,
-          textContent.items,
-          textContent.styles,
-          cssScale,
-        );
-        page.cleanup();
         if (cancelled) return;
+        // Match single-character math selection hitboxes to PDF advances.
+        syncTextLayerSpanWidths(container, textContent.items, textContent.styles, cssScale);
+        page.cleanup();
+        readyRef.current = true;
         setTextLayerVersion((version) => version + 1);
       } catch (error) {
         if (
@@ -125,17 +94,23 @@ export function PdfPage({
       }
     }
 
-    void renderPage();
+    void renderPage(canvas, container);
     return () => {
       cancelled = true;
+      readyRef.current = false;
       renderTask?.cancel();
       textLayer?.cancel();
+      canvas.width = 0;
+      canvas.height = 0;
+      container.replaceChildren();
+      clearCitedHighlights(root);
+      page.cleanup();
     };
-  }, [isVisible, onError, pageNumber, pdf, width]);
+  }, [active, cssScale, onError, page, TextLayer]);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || textLayerVersion === 0) return;
+    if (!active || !root || !readyRef.current) return;
     if (!marks?.length) {
       clearCitedHighlights(root);
       return;
@@ -152,23 +127,26 @@ export function PdfPage({
         block: firstMark ? "center" : "start",
       });
     }
-  }, [marks, marksRequestId, scrollToMark, textLayerVersion]);
+  }, [active, marks, marksRequestId, scrollToMark, textLayerVersion]);
 
   return (
     <div
       ref={rootRef}
-      data-pdf-page={pageNumber}
-      className="relative bg-white shadow-sm"
-      style={{ width, minHeight: Math.round(width * pageRatio) }}
-      aria-busy={!isVisible}
+      data-pdf-page={page.pageNumber}
+      className="relative shrink-0 bg-white shadow-sm"
+      style={{ width, height: Math.round(base.height * cssScale) }}
     >
-      <canvas
-        ref={canvasRef}
-        className="block bg-white"
-        role="img"
-        aria-label={`${title}, pagina ${pageNumber}`}
-      />
-      <div ref={textLayerRef} className="pdf-text-layer" />
+      {active ? (
+        <>
+          <canvas
+            ref={canvasRef}
+            className="block bg-white"
+            role="img"
+            aria-label={`${title}, pagina ${page.pageNumber}`}
+          />
+          <div ref={textLayerRef} className="pdf-text-layer" />
+        </>
+      ) : null}
     </div>
   );
 }

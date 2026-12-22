@@ -10,9 +10,9 @@ import {
 import type { Exam } from "@/lib/schemas";
 
 describe("SEO URL generation", () => {
-  it("uses a local default host for self-hosted installs", () => {
-    expect(siteUrl).toBe("http://localhost:3000");
-    expect(absoluteUrl("/istorie")).toBe("http://localhost:3000/istorie");
+  it("uses the production www host selected by the permanent redirect", () => {
+    expect(siteUrl).toBe("https://www.iabacu.ro");
+    expect(absoluteUrl("/istorie")).toBe("https://www.iabacu.ro/istorie");
   });
 
   it("gives each page its own canonical URL", () => {
@@ -23,7 +23,7 @@ describe("SEO URL generation", () => {
     });
 
     expect(metadata.alternates?.canonical).toBe("/istorie");
-    expect(metadata.openGraph?.url).toBe("http://localhost:3000/istorie");
+    expect(metadata.openGraph?.url).toBe("https://www.iabacu.ro/istorie");
   });
 
   it("uses one concise title and subtitle pattern for every subject page", () => {

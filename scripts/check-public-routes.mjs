@@ -14,6 +14,7 @@ for (const suffix of ["", "/barem"]) {
   const document = await request(exam + suffix);
   assert.equal(document.status, 200, `Published exam${suffix} must remain accessible`);
   assert.match(document.headers.get("cache-control") ?? "", /\bs-maxage=/);
+  assert.equal(document.headers.has("x-clerk-auth-status"), false);
   await document.body?.cancel();
 }
 

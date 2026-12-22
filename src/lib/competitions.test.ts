@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getOlympiadArchiveAvailability,
   getOlympiadStage,
   getOlympiadDocumentGrades,
   getOlympiadDocuments,
@@ -11,7 +12,6 @@ import {
   olympiadGrades,
   olympiadWorkspaces,
   olympiadYears,
-  type OlympiadGrade,
 } from "@/lib/competitions";
 import { olympiadSubjects } from "@/lib/olympiad-subjects";
 
@@ -83,33 +83,87 @@ describe("competition archive", () => {
     });
   });
 
-  it("resolves a subject and barem for every local county/year/grade route", () => {
-    const years = [
-      ...new Set(
-        olympiadDocuments
-          .filter((document) => document.stage === "locala" && document.olympiadSubject === "matematica")
-          .map((document) => document.year),
-      ),
-    ];
-    const routes = years.flatMap((year) =>
-      olympiadCounties.flatMap((county) =>
-        ([9, 10, 11, 12] as OlympiadGrade[]).map((grade) => ({ year, county, grade })),
-      ),
-    );
-
-    expect(routes).toHaveLength(14 * 42 * 4);
-    expect(
-      routes.every(({ year, county, grade }) => {
-        const workspace = getOlympiadWorkspaces({
-          stage: "locala",
-          year,
-          county,
-          grade,
-        })[0];
-        return workspace?.exam.examPdfPath && workspace.exam.baremPdfPath;
-      }),
-    ).toBe(true);
+  // The old all-counties assertion rewarded returning the first other county.
+  it("does not substitute named counties or unlabeled Bucharest papers", () => {
+    for (const year of [2025, 2026]) {
+      expect(getOlympiadWorkspaces({ stage: "locala", year, county: "Alba", grade: 9 })).toEqual([]);
+      expect(getOlympiadArchiveAvailability("locala", 9, year, "Alba").hasWorkspace).toBe(false);
+    }
+    const [common] = getOlympiadWorkspaces({ stage: "locala", year: 2021, county: "Alba", grade: 9 });
+    expect(common.subjectDocument.county).toBeUndefined();
+    expect(common.solutionDocument.county).toBeUndefined();
+    expect(common.subjectDocument.title).toContain("etapa_ii_cls_09_subiecte");
+    expect(getOlympiadArchiveAvailability("locala", 9, 2021, "Alba").shared).toBe(true);
   });
+
+  it("agrees with the source documents and route provenance across the county matrix", () => {
+    for (const grade of olympiadGrades) {
+      for (const year of olympiadYears) {
+        const documents = getOlympiadDocuments({ stage: "locala", year, grade });
+        const byCounty = Object.groupBy(documents, (document) => document.county ?? "");
+        const available = getOlympiadWorkspaces({ stage: "locala", year, grade });
+        for (const county of olympiadCounties) {
+          const cell = getOlympiadArchiveAvailability("locala", grade, year, county);
+          const exact = available.some((workspace) => workspace.county === county);
+          const shared = !exact && [2021, 2022].includes(year) && available.some((item) => !item.county);
+          const [paper] = getOlympiadWorkspaces({ stage: "locala", year, grade, county });
+          expect(cell).toEqual({
+            documentCount: byCounty[county]?.length ?? 0,
+            hasWorkspace: exact || shared,
+            shared,
+          });
+          expect(Boolean(paper)).toBe(cell.hasWorkspace);
+          if (paper) {
+            expect(paper.subjectDocument.county).toBe(shared ? undefined : county);
+            expect(paper.solutionDocument.county).toBe(shared ? undefined : county);
+          }
+        }
+      }
+    }
+  });
+
+  it("pairs the Ministry's 2026 papers within each package and excludes TIC resources", () => {
+    const ministry = olympiadDocuments.filter((document) =>
+      document.sourceUrl.startsWith("https://subiecte.edu.ro/2026/olimpiade/"),
+    );
+    const used = new Set<string>();
+    for (const { subjectDocument, solutionDocument, grade, exam } of olympiadWorkspaces) {
+      if (!subjectDocument.sourceUrl.startsWith("https://subiecte.edu.ro/2026/olimpiade/")) continue;
+      expect(exam.sourceKind).toBe("ministry");
+      expect(subjectDocument.kind).toBe("subject");
+      expect(solutionDocument.kind).toBe("solution");
+      expect(subjectDocument.sourceUrl).toBe(solutionDocument.sourceUrl);
+      expect(subjectDocument.pairKey).toBe(solutionDocument.pairKey);
+      expect(subjectDocument.sha256).not.toBe(solutionDocument.sha256);
+      expect(getOlympiadDocumentGrades(subjectDocument)).toContain(grade);
+      expect(getOlympiadDocumentGrades(solutionDocument)).toContain(grade);
+      used.add(subjectDocument.id);
+      used.add(solutionDocument.id);
+    }
+    expect(ministry.length).toBeGreaterThanOrEqual(280);
+    expect(ministry.filter((item) => !used.has(item.id)).map((item) => item.title).sort())
+      .toEqual(["concentric numbers", "modelCulegere"]);
+  });
+
+  it.each([
+    ["10 subiect OJG 2026 LRO", "10 barem OJG 2026", [10]],
+    ["12 subiect OJG 2026 LMA", "12 barem OJG 2026", [12]],
+    ["Franceza 10B var", "Franceza 10B bar", [10]],
+    ["SP 11IB var judet", "SP 11IB bar judet", [11]],
+    ["OJChimie clasa 7 2026 Subiecte LRO", "OJChimie clasa 7 2026 Barem", [7]],
+    ["SUBIECTE 9 OJB 2026", "BAREM 9 OJB 2026", [9]],
+    ["OJL2026 Subiecte Ex2", "OJL2026 Bareme", [7, 8]],
+    ["OJ 10 B engleza 2026 oral", "ASSESSMENT FORM FOR ORAL", [10]],
+    ["OJAA 2026 Juniori Subiect", "OJAA 2026 Juniori Barem", [5, 6, 7, 8]],
+  ] as const)("keeps %s in the matching grades and track", (title, rubric, grades) => {
+    const papers = olympiadWorkspaces.filter((item) => item.subjectDocument.title === title);
+    expect(papers.map((item) => item.grade)).toEqual(grades);
+    for (const paper of papers) {
+      expect(paper.solutionDocument.title).toBe(rubric);
+      expect(getOlympiadWorkspace(paper.subjectDocument.id, paper.grade)?.exam.id).toBe(paper.exam.id);
+    }
+  });
+
   it("filters archives to the selected high-school grade", () => {
     const documents = getOlympiadDocuments({
       stage: "nationala",

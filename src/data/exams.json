@@ -543,11 +543,11 @@
     "baremPdfPath": "/exams/2022/bac-2022-autumn-sesiunea-august-barem.pdf",
     "contextPath": "src/data/exam-text/bac-2022-autumn-sesiunea-august.json",
     "sourceKind": "vetted-mirror",
-    "sourceUrl": "https://heiprofu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_var_03_LRO.pdf",
-    "baremSourceUrl": "https://heiprofu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_bar_03_LRO.pdf",
+    "sourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_var_07_LRO.pdf",
+    "baremSourceUrl": "https://cdn.edupedu.ro/wp-content/uploads/2022/08/E_c_matematica_M_mate-info_2022_bar_07_LRO.pdf",
     "sha256": {
-      "exam": "854668ab7ff3911f637aed493c8d27cca1563c4a1199de1de5a920bc07288347",
-      "barem": "bba4a4b1b6a6f983f9b002e1e72c1e0e6126cd2536c68ad24a5ac156a26a6b3d"
+      "exam": "e7ea8689d4ae7c93ee3e5f05c71abc61a6405e59a0c6e636ad95bf478bd73b1e",
+      "barem": "743bac666056f518c683ed6126d40c18e7090c60485c2420350f35a0add29c02"
     }
   },
   {

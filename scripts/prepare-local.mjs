@@ -50,6 +50,7 @@ let previousFingerprint = "";
 try {
   previousFingerprint = (await readFile(fingerprintPath, "utf8")).trim();
   await stat(buildIdPath);
+  await stat(path.join(root, "public", "pdfjs", "assets.json"));
 } catch {
   previousFingerprint = "";
 }
@@ -60,6 +61,13 @@ if (previousFingerprint === fingerprint) {
 }
 
 console.log("Se pregătește aplicația pentru prima pornire…");
+const pdfjsResult = spawnSync(
+  process.execPath,
+  [path.join(root, "scripts", "prepare-pdfjs.mjs")],
+  { cwd: root, stdio: "inherit" },
+);
+if (pdfjsResult.status !== 0) process.exit(pdfjsResult.status ?? 1);
+
 const nextBinary = path.join(
   root,
   "node_modules",

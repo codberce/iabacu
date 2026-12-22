@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkedPairHashes, corrections } from "./rubric-corrections.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -193,12 +193,8 @@ async function fetchBuffer(url) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function downloadPdf(source, targetPath) {
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  if (source.url) {
-    await writeFile(targetPath, await fetchBuffer(source.url));
-    return source.url;
-  }
+async function downloadPdf(source) {
+  if (source.url) return { url: source.url, bytes: await fetchBuffer(source.url) };
 
   const zipFile = path.join(tmpRoot, `${slugify(path.basename(source.zipUrl))}.zip`);
   await mkdir(tmpRoot, { recursive: true });
@@ -208,12 +204,7 @@ async function downloadPdf(source, targetPath) {
     await writeFile(zipFile, await fetchBuffer(source.zipUrl));
   }
   const bytes = execFileSync("unzip", ["-p", zipFile, source.entry]);
-  await writeFile(targetPath, bytes);
-  return `${source.zipUrl}#${source.entry}`;
-}
-
-function sha256(buffer) {
-  return createHash("sha256").update(buffer).digest("hex");
+  return { url: `${source.zipUrl}#${source.entry}`, bytes };
 }
 
 function extractPdfText(pdfPath) {
@@ -284,10 +275,13 @@ async function buildExam(pairData, index) {
   const subjectDiskPath = path.join(yearDir, subjectFile);
   const baremDiskPath = path.join(yearDir, baremFile);
 
-  const subjectSource = await downloadPdf(pairData.subject, subjectDiskPath);
-  const baremSource = await downloadPdf(pairData.barem, baremDiskPath);
-  const subjectBytes = await readFile(subjectDiskPath);
-  const baremBytes = await readFile(baremDiskPath);
+  const correction = corrections[id];
+  const subject = await downloadPdf(correction ? { url: correction.sourceUrl } : pairData.subject);
+  const barem = await downloadPdf(correction ? { url: correction.baremSourceUrl } : pairData.barem);
+  const sha256 = checkedPairHashes(id, subject.bytes, barem.bytes);
+  await mkdir(yearDir, { recursive: true });
+  await writeFile(subjectDiskPath, subject.bytes);
+  await writeFile(baremDiskPath, barem.bytes);
   const contextPath = path.join(textRoot, `${id}.json`);
 
   await mkdir(textRoot, { recursive: true });
@@ -319,18 +313,13 @@ async function buildExam(pairData, index) {
     baremPdfPath: `/exams/${pairData.year}/${baremFile}`,
     contextPath: `src/data/exam-text/${id}.json`,
     sourceKind: pairData.sourceKind,
-    sourceUrl: subjectSource,
-    baremSourceUrl: baremSource,
-    sha256: {
-      exam: sha256(subjectBytes),
-      barem: sha256(baremBytes),
-    },
+    sourceUrl: subject.url,
+    baremSourceUrl: barem.url,
+    sha256,
   };
 }
 
 async function main() {
-  await rm(publicRoot, { recursive: true, force: true });
-  await rm(textRoot, { recursive: true, force: true });
   await rm(tmpRoot, { recursive: true, force: true });
 
   const discoveredPairs = await discoverMirrorPairs();

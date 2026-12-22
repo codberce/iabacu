@@ -1135,11 +1135,11 @@
     "baremPdfPath": "/exams/evaluare-nationala/matematica/2018/en-matematica-2018-model-1175-barem.pdf",
     "contextPath": "src/data/exam-text/evaluare-nationala/matematica/en-matematica-2018-model-1175.json",
     "sourceKind": "vetted-mirror",
-    "sourceUrl": "https://www.arhivabac.com/evaluare-nationala/matematica/1175-matematica-2018-model#subiect",
-    "baremSourceUrl": "https://www.arhivabac.com/evaluare-nationala/matematica/1175-matematica-2018-model#barem",
+    "sourceUrl": "https://profesorjitaruionel.com/wp-content/uploads/2017/11/en_matematica_2018_varianta_model.pdf",
+    "baremSourceUrl": "https://profesorjitaruionel.com/wp-content/uploads/2017/11/en_matematica_2018_barem_model.pdf",
     "sha256": {
       "exam": "e45ce51f4be0f6b60f4b2d329d7084bb86d21d51aff18738e8df0ad6a46c2300",
-      "barem": "59baa0df905f888b05980d850c83208c3703a838237c7cc408c172ef34394e67"
+      "barem": "56307054f6db46833d89ad2aabcb28b2dabbbc333f6eef5df46c3ffff1cdb44a"
     },
     "verification": {
       "subject": "verified-copy",

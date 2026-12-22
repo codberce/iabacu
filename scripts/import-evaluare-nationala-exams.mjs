@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkedPairHashes, corrections } from "./rubric-corrections.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const apiRoot = "https://api.arhivabac.com/exams";
@@ -180,10 +180,6 @@ function slug(value) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-function sha256(bytes) {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
 function textFromPdf(file) {
   return execFileSync("pdftotext", ["-layout", file, "-"], {
     encoding: "utf8",
@@ -224,14 +220,16 @@ async function main() {
     const manifest = [];
 
     for (const [order, row] of rows.entries()) {
-      const detail = row.examID ? (await fetchJson(`${apiRoot}/${row.examID}`)).exam : null;
+      const prefix = `en-${category.subject}-${row.year}-${sessionTypes[row.sessionLabel]}`;
+      const correction = row.examID && corrections[`${prefix}-${row.examID}`];
+      const detail = row.examID && !correction ? (await fetchJson(`${apiRoot}/${row.examID}`)).exam : null;
       const subjectPdf = detail?.pdfs.find((pdf) => pdf.pdfType === 0);
       const baremPdf = detail?.pdfs.find((pdf) => pdf.pdfType === 1);
-      const subjectUrl = row.examUrl ?? subjectPdf?.url;
-      const baremUrl = row.baremUrl ?? baremPdf?.url;
+      const subjectUrl = correction?.sourceUrl ?? row.examUrl ?? subjectPdf?.url;
+      const baremUrl = correction?.baremSourceUrl ?? row.baremUrl ?? baremPdf?.url;
       if (!row.archiveUrl && (!subjectUrl || !baremUrl)) throw new Error(`Missing pair for ${row.examID ?? row.year}`);
       const variant = row.variant ?? detail?.subject.subjectName.match(/(?:var|subiect)[_-]?(\d+|model)/i)?.[1] ?? (row.examID ? String(row.examID) : "principal");
-      const id = `en-${category.subject}-${row.year}-${sessionTypes[row.sessionLabel]}-${slug(variant)}`;
+      const id = `${prefix}-${slug(variant)}`;
       const yearRoot = path.join(publicRoot, String(row.year));
       await mkdir(yearRoot, { recursive: true });
       const examFile = `${id}-subiect.pdf`;
@@ -241,6 +239,7 @@ async function main() {
       const [examBytes, baremBytes] = row.archiveUrl
         ? await fetchArchivePair(row)
         : await Promise.all([fetchPdf(subjectUrl), fetchPdf(baremUrl)]);
+      const sha256 = checkedPairHashes(id, examBytes, baremBytes);
       await Promise.all([writeFile(examDisk, examBytes), writeFile(baremDisk, baremBytes)]);
       const subjectText = textFromPdf(examDisk);
       const baremText = textFromPdf(baremDisk);
@@ -258,12 +257,12 @@ async function main() {
         sessionLabel: row.sessionLabel, dateLabel: row.dateLabel ?? String(row.year), title: `${row.sessionLabel} ${row.year}`,
         examPdfPath: `/exams/evaluare-nationala/${category.subject}/${row.year}/${examFile}`,
         baremPdfPath: `/exams/evaluare-nationala/${category.subject}/${row.year}/${baremFile}`,
-        contextPath, sourceKind, sourceUrl: `${sourcePage}#subiect`,
-        baremSourceUrl: `${sourcePage}#barem`, sha256: { exam: sha256(examBytes), barem: sha256(baremBytes) },
+        contextPath, sourceKind, sourceUrl: correction?.sourceUrl ?? `${sourcePage}#subiect`,
+        baremSourceUrl: correction?.baremSourceUrl ?? `${sourcePage}#barem`, sha256,
         verification: { subject: verification, barem: verification }, durationMinutes: 120,
       };
       manifest.push(record);
-      sourceCatalog.push({ examID: detail?.examID ?? null, subject: category.subject, year: row.year, sessionLabel: row.sessionLabel, sourcePage, subjectName: subjectPdf?.name ?? row.examEntry ?? path.basename(subjectUrl), baremName: baremPdf?.name ?? row.baremEntry ?? path.basename(baremUrl) });
+      sourceCatalog.push({ examID: detail?.examID ?? row.examID ?? null, subject: category.subject, year: row.year, sessionLabel: row.sessionLabel, sourcePage, subjectName: subjectPdf?.name ?? row.examEntry ?? path.basename(subjectUrl), baremName: baremPdf?.name ?? row.baremEntry ?? path.basename(baremUrl) });
       console.log(`Imported ${id}`);
     }
 

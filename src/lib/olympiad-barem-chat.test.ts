@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildOlympiadBaremChatPayload } from "./olympiad-barem-chat";
+import { olympiadSubjects } from "./olympiad-subjects";
 import type { Exam } from "./schemas";
 
 const exam: Exam = {
@@ -23,6 +24,19 @@ const exam: Exam = {
 };
 
 describe("olympiad barem chat adapter", () => {
+  it.each(olympiadSubjects)("uses the competition name for $id", (subject) => {
+    const payload = buildOlympiadBaremChatPayload(
+      "messages",
+      "example-model",
+      { ...exam, subject: subject.examSubject, olympiadSubject: subject.id },
+      { examId: exam.id, subjectText: "Subiect", baremText: "Soluție" },
+      [],
+    );
+    const prompt = "system" in payload ? payload.system : "";
+    expect(prompt).toContain(subject.olympiadName);
+    if (subject.id !== "matematica") expect(prompt).not.toMatch(/matematic[ăa]/i);
+  });
+
   it("builds a payload with explanation-focused pedagogical instructions", () => {
     const payload = buildOlympiadBaremChatPayload(
       "messages",

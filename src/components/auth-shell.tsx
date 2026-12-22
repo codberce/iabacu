@@ -1,10 +1,44 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { subjectSeo } from "@/lib/seo";
 
 export function AccountControl() {
   return null;
+}
+
+const primaryLinks = [
+  { href: "/bacalaureat", label: "Bacalaureat" },
+  { href: "/evaluare-nationala", label: "Evaluarea Națională" },
+  { href: "/olimpiade", label: "Olimpiade" },
+  { href: "/despre", label: "Despre" },
+];
+
+function activeSection(pathname: string) {
+  if (pathname.startsWith("/exam/en-")) return "/evaluare-nationala";
+  if (pathname.startsWith("/exam/olimpiada-")) return "/olimpiade";
+  const section = pathname.split("/")[1];
+  if (!section || section === "exam" || section === "bacalaureat" || Object.hasOwn(subjectSeo, section)) {
+    return "/bacalaureat";
+  }
+  return `/${section}`;
+}
+
+function PrimaryLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const active = activeSection(usePathname() ?? "/");
+  return primaryLinks.map(({ href, label }) => (
+    <Link
+      key={href}
+      href={href}
+      onClick={onNavigate}
+      aria-current={active === href ? "page" : undefined}
+      className="hover:text-emerald-800 aria-[current=page]:text-emerald-800 aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4"
+    >
+      {label}
+    </Link>
+  ));
 }
 
 function MobileMenu() {
@@ -45,12 +79,22 @@ function MobileMenu() {
         }
       }
     };
+    const closeOutside = (event: Event) => {
+      const target = event.target as Node;
+      if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) setOpen(false);
+    };
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
   }, [open]);
 
   return (
-    <div className="flex items-center sm:hidden">
+    <div className="flex items-center lg:hidden">
       <button
         ref={buttonRef}
         type="button"
@@ -71,11 +115,8 @@ function MobileMenu() {
           id="mobile-navigation"
           className="absolute inset-x-0 top-[var(--header-height)] z-40 border-b border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-lg"
         >
-          <nav aria-label="Navigare principală" className="flex flex-col gap-3">
-            <Link href="/bacalaureat" onClick={() => setOpen(false)}>Bacalaureat</Link>
-            <Link href="/evaluare-nationala" onClick={() => setOpen(false)}>Evaluarea Națională</Link>
-            <Link href="/olimpiade" onClick={() => setOpen(false)}>Olimpiade</Link>
-            <Link href="/despre" onClick={() => setOpen(false)}>Despre</Link>
+          <nav aria-label="Navigare principală" className="flex flex-col [&_a]:py-3">
+            <PrimaryLinks onNavigate={() => setOpen(false)} />
           </nav>
         </div>
       )}
@@ -103,6 +144,7 @@ function SkipLink() {
 }
 
 function SiteBar() {
+  const pathname = usePathname();
   return (
     <>
       <SkipLink />
@@ -114,14 +156,11 @@ function SiteBar() {
           >
             iabacu
           </Link>
-          <nav aria-label="Navigare principală" className="hidden items-center gap-4 text-sm font-semibold text-zinc-700 sm:flex">
-            <Link href="/bacalaureat" className="hover:text-emerald-800">Bacalaureat</Link>
-            <Link href="/evaluare-nationala" className="hover:text-emerald-800">Evaluarea Națională</Link>
-            <Link href="/olimpiade" className="hover:text-emerald-800">Olimpiade</Link>
-            <Link href="/despre" className="hover:text-emerald-800">Despre</Link>
+          <nav aria-label="Navigare principală" className="hidden items-center gap-4 text-sm font-semibold text-zinc-700 lg:flex">
+            <PrimaryLinks />
           </nav>
         </div>
-        <MobileMenu />
+        <MobileMenu key={pathname} />
       </header>
       <div className="h-[var(--header-height)] shrink-0" aria-hidden="true" />
     </>

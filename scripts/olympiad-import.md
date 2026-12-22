@@ -61,4 +61,10 @@ Arhivele ZIP/RAR/7z sunt extrase cu `7z`. PDF-urile sunt validate prin semnătur
 
 Catalogul combină pachetele oficiale `subiecte.edu.ro` pentru etapa județeană 2026, arhiva istorică Olimpiade.ro și sursele SSMR/mate.info.ro deja folosite de integrarea matematicii. Manifestul păstrează rezultatul fiecărei surse, astfel încât golurile și fișierele indisponibile să rămână verificabile.
 
-După import, include PDF-ul și textul extras în următoarea arhivă offline GitHub Release, sub cheile determinate de SHA-256. Actualizează apoi versiunea și sumele de control din `scripts/install-assets.mjs`.
+După import, activele locale temporare pot fi publicate în spațiul R2 folosit de aplicație:
+
+```sh
+pnpm storage:olympiads:subjects
+```
+
+Scriptul publică atât PDF-ul, cât și textul extras necesar corectării AI, sub chei determinate de SHA-256.

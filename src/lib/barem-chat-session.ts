@@ -1,5 +1,7 @@
 import {
+  maxConversationCharacters,
   parseAiChatErrorMessage,
+  type BaremChatMessage,
 } from "@/lib/barem-chat";
 import {
   parseBaremChatStreamEvent,
@@ -102,11 +104,29 @@ function finish(session: Session, answer: string) {
   patch(session, { status: "done", content: answer });
 }
 
+// Keep the newest question and as many complete turns as fit. Slicing an
+// even number of messages off the end can leave a leading assistant reply.
+export function chatRequestMessages(messages: WorkspaceMessage[]): BaremChatMessage[] {
+  const latest = messages.at(-1);
+  if (latest?.role !== "user") return [];
+  let remaining = maxConversationCharacters - latest.content.length;
+  let start = messages.length - 1;
+  while (start >= 2 && messages.length - start + 2 <= 12) {
+    const question = messages[start - 2];
+    const answer = messages[start - 1];
+    if (question.role !== "user" || answer.role !== "assistant" || !answer.content.trim()) break;
+    remaining -= question.content.length + answer.content.length;
+    if (remaining < 0) break;
+    start -= 2;
+  }
+  return messages.slice(start).map(({ role, content }) => ({ role, content }));
+}
+
 async function run(session: Session) {
   try {
     const response = await fetch("/api/barem-chat/stream", {
       method: "POST", headers: { "content-type": "application/json" }, signal: session.controller.signal,
-      body: JSON.stringify({ examId: session.examId, messages: session.baseMessages.slice(-12).map(({ role, content }) => ({ role, content })) }),
+      body: JSON.stringify({ examId: session.examId, messages: chatRequestMessages(session.baseMessages) }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));

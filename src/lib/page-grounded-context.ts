@@ -18,20 +18,24 @@ export type PageGroundedContext = ExtractedExamContext & {
   };
 };
 
-const pageMarker = /^--- page\s+(\d+)\s+---\s*$/gim;
+const pageMarker = /^[ \t]*---[ \t]+page(?:[ \t]+(\d+))?[ \t]+---[ \t]*$|\f/gim;
 const fragmentSeparator = "\n\n--- fragment relevant ---\n\n";
 
 export function splitContextPages(text: string): ContextPage[] {
-  const markers = [...text.matchAll(pageMarker)];
-  if (markers.length === 0) return [{ page: 1, text: text.trim() }];
-
-  return markers
-    .map((marker, index) => {
-      const start = (marker.index ?? 0) + marker[0].length;
-      const end = markers[index + 1]?.index ?? text.length;
-      return { page: Number(marker[1]), text: text.slice(start, end).trim() };
-    })
-    .filter((page) => page.text.length > 0);
+  const pages: ContextPage[] = [];
+  let page = 1;
+  let start = 0;
+  for (const marker of text.matchAll(pageMarker)) {
+    const content = text.slice(start, marker.index).trim();
+    if (content) pages.push({ page, text: content });
+    // Local files end each page with a separator. Numbered markers start
+    // the specified physical page, including when page 1 has no marker.
+    page = marker[1] ? Number(marker[1]) : page + 1;
+    start = marker.index + marker[0].length;
+  }
+  const content = text.slice(start).trim();
+  if (content) pages.push({ page, text: content });
+  return pages;
 }
 
 function normalized(value: string) {

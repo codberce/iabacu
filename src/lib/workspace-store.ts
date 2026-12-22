@@ -121,23 +121,49 @@ export function writeWorkspace(
   return next;
 }
 
-export async function fetchWorkspace(
-  examId: string,
-): Promise<WorkspaceSnapshot> {
-  return readWorkspace(examId, null);
+export async function fetchWorkspace(examId: string): Promise<WorkspaceSnapshot | null> {
+  try {
+    const response = await fetch(`/api/workspace?examId=${encodeURIComponent(examId)}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const parsed = workspaceSnapshotSchema.safeParse({
+      version: 1,
+      ...(await response.json()),
+    });
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function saveWorkspace(
-  examId: string,
-  update: WorkspaceSnapshot,
-): Promise<void> {
-  writeWorkspace(examId, null, update);
+export async function saveWorkspace(examId: string, update: WorkspaceSnapshot) {
+  try {
+    await fetch("/api/workspace", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ examId, ...update }),
+      keepalive: true,
+    });
+  } catch {
+    // The local copy is retried the next time this account opens the workspace.
+  }
 }
 
 export async function reconcileWorkspace(
   examId: string,
   userId: string,
 ): Promise<WorkspaceSnapshot> {
-  void userId;
-  return readWorkspace(examId, null);
+  const local = readWorkspace(examId, userId);
+  const remote = await fetchWorkspace(examId);
+  const merged = {
+    grade: newer(local.grade, remote?.grade),
+    chat: newer(local.chat, remote?.chat),
+  };
+  writeWorkspace(examId, userId, merged);
+  const remoteIsOlder =
+    (merged.grade?.updatedAt ?? "") > (remote?.grade?.updatedAt ?? "") ||
+    (merged.chat?.updatedAt ?? "") > (remote?.chat?.updatedAt ?? "");
+  if (remoteIsOlder) void saveWorkspace(examId, merged);
+  return merged;
 }

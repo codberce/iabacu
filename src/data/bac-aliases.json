@@ -52,5 +52,29 @@
     "canonicalId": "archive-logica-136",
     "reason": "content-equivalent",
     "decidedAt": "2026-07-15"
+  },
+  {
+    "fromId": "archive-informatica-1242",
+    "canonicalId": "informatica-2025-final-sesiunea-iunie-iulie",
+    "reason": "binary-identical",
+    "decidedAt": "2026-12-22"
+  },
+  {
+    "fromId": "archive-informatica-1244",
+    "canonicalId": "informatica-2025-reserve-rezerva-iunie-iulie",
+    "reason": "legacy-route",
+    "decidedAt": "2026-12-22"
+  },
+  {
+    "fromId": "archive-matematica-149",
+    "canonicalId": "bac-2022-special-sesiunea-speciala",
+    "reason": "binary-identical",
+    "decidedAt": "2026-12-22"
+  },
+  {
+    "fromId": "archive-matematica-153",
+    "canonicalId": "bac-2022-autumn-sesiunea-august",
+    "reason": "binary-identical",
+    "decidedAt": "2026-12-22"
   }
 ]

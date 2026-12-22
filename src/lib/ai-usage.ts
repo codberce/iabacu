@@ -16,8 +16,10 @@ export type AiUsageAllowance = {
  */
 export async function claimAiUsage(
   feature: AiFeature,
+  cost?: number,
 ): Promise<AiUsageAllowance> {
   void feature;
+  void cost;
   return { unlimited: true, used: 0, remaining: null, limit: null };
 }
 

@@ -1,8 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExamGrid } from "./exam-grid";
-import { saveAttemptRecord } from "@/lib/attempts";
+import { recordManualAttempt, saveAttemptRecord } from "@/lib/attempts";
 import type { Exam } from "@/lib/schemas";
+
+// Fail even if a future helper pulls a server catalog into the grid transitively.
+vi.mock("@/lib/exams", () => { throw new Error("ExamGrid imported the exam catalog"); });
+vi.mock("@/lib/competitions", () => { throw new Error("ExamGrid imported the Olympiad catalog"); });
 
 const exams: Exam[] = [
   {
@@ -112,14 +116,18 @@ describe("ExamGrid profile selection", () => {
       source: "ai",
       gradeResult: result,
     }, window.localStorage);
+    recordManualAttempt({ examId: "bio-anatomie", score: 45 });
 
-    render(<ExamGrid exams={exams} subject="biologie" />);
+    render(<ExamGrid exams={exams} subject="biologie" initialSearchParams={{ sort: "unstarted" }} />);
 
     await waitFor(() =>
-      expect(document.querySelector('a[href*="bio-anatomie"]')).toHaveTextContent("Max 5.75"),
+      expect(document.querySelector('a[href*="bio-anatomie"]')).toHaveTextContent("Nota 5,75"),
     );
     const attemptedCard = document.querySelector('a[href*="bio-anatomie"]');
-    expect(attemptedCard).toHaveClass("bg-red-100");
+    expect(attemptedCard).toHaveClass("bg-white", "text-zinc-950");
+    expect(document.querySelector('a[href^="/exam/"]')).toHaveAttribute(
+      "href", expect.stringContaining("bio-vegetala"),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Filtre" }));
     fireEvent.change(screen.getByLabelText("Progres"), {
@@ -131,17 +139,49 @@ describe("ExamGrid profile selection", () => {
     expect(screen.getByText("1 rezultat")).toBeInTheDocument();
   });
 
+  it("counts zero as scored, compares manual points by maximum and preserves status in return links", () => {
+    recordManualAttempt({ examId: "bio-anatomie", score: 0 });
+    recordManualAttempt({ examId: "bio-vegetala", score: 26, maxScore: 28 });
+    render(<ExamGrid exams={exams} subject="biologie" initialSearchParams={{ status: "done" }} />);
+    expect(screen.getByText("2 rezultate")).toBeVisible();
+    expect(screen.getByText("0/100")).toBeVisible();
+    expect(screen.getByText("26/28").closest("a")).toHaveClass("bg-white");
+    fireEvent.click(screen.getByRole("button", { name: "Filtre" }));
+    const progress = screen.getByLabelText("Progres");
+    expect(screen.getByRole("option", { name: "Cu punctaj" })).toHaveProperty("selected", true);
+    expect(screen.getByRole("option", { name: "Fără punctaj" })).toHaveValue("not-started");
+    expect(screen.getByRole("option", { name: "Fără punctaj întâi" })).toHaveValue("unstarted");
+    expect(progress).toHaveValue("started");
+    fireEvent.change(progress, { target: { value: "high" } });
+    expect(screen.getByText("1 rezultat")).toBeVisible();
+    expect(screen.getByText("26/28")).toBeVisible();
+    fireEvent.change(progress, { target: { value: "not-started" } });
+    expect(window.location.search).toBe("?status=todo");
+    expect(screen.getByText("1 rezultat")).toBeVisible();
+    const card = document.querySelector('a[href*="bio-legacy"]')!;
+    expect(new URLSearchParams(new URL(card.getAttribute("href")!, window.location.href).hash.slice(1)).get("from"))
+      .toBe("/biologie?status=todo");
+    fireEvent.change(progress, { target: { value: "started" } });
+    expect(window.location.search).toBe("?status=done");
+    window.history.replaceState({}, "", "/biologie?progress=not-started");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(progress).toHaveValue("not-started");
+    window.history.replaceState({}, "", "/biologie?status=done");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(progress).toHaveValue("started");
+  });
+
   it("keeps exam variants in the consolidated filter panel and on cards", () => {
     render(<ExamGrid exams={exams} subject="biologie" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Filtre" }));
     expect(screen.getByRole("option", { name: "Anatomie și Fiziologie" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "General" })).not.toBeInTheDocument();
-    expect(screen.getByText("General")).toBeInTheDocument();
+    expect(screen.queryByText("General")).toBeNull();
     expect(screen.getAllByText("Vegetală și Animală").length).toBeGreaterThan(1);
     const legacyCard = document.querySelector('a[href*="bio-legacy"]');
-    expect(legacyCard).toHaveTextContent("2025");
-    expect(legacyCard).toHaveTextContent("General");
+    expect(legacyCard).toHaveTextContent("Sesiunea iunie-iulie");
+    expect(legacyCard).not.toHaveTextContent("General");
   });
 
   it("opens on a useful default year without hiding the complete archive", () => {
