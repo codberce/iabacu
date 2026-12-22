@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { getPrerenderedExamParams } from "@/lib/exam-prerender";
 import { Suspense } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
-import { RouteLoading } from "@/components/route-loading";
-
 import { ExamRouteWorkspace } from "@/components/exam-route-workspace";
 import { ExamSeoDetails } from "@/components/exam-seo-details";
+import { ExamWorkspaceShell } from "@/components/exam-workspace-shell";
 import { JsonLd } from "@/components/json-ld";
 import { getOlympiadWorkspaceByExamId } from "@/lib/competitions";
 import { resolveExamCollectionMeta } from "@/lib/exam-collection-meta";
@@ -55,7 +54,7 @@ export default async function ExamPage({ params }: ExamPageProps) {
     <>
       <JsonLd data={jsonLd} />
       <main>
-        <Suspense fallback={<RouteLoading label="Se încarcă spațiul de lucru" />}>
+        <Suspense fallback={<ExamWorkspaceShell exam={exam} kind="subject" collectionPath={collectionPath} />}>
           <ExamRouteWorkspace
             key={exam.id}
             exam={exam}

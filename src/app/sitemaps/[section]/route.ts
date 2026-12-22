@@ -5,6 +5,7 @@ import {
   absoluteUrl,
   baremPagePath,
   examPagePath,
+  hasDistinctBaremPage,
   siteContentUpdatedAt,
   siteUrl,
   subjectSeo,
@@ -19,10 +20,18 @@ export const dynamicParams = false;
 const sections = ["core.xml", "bac.xml", "evaluare-nationala.xml", "olimpiade.xml"] as const;
 
 function documentEntries(exams: Exam[]): SitemapEntry[] {
-  return exams.flatMap((exam) => [
-    { loc: absoluteUrl(examPagePath(exam)), changefreq: "yearly" as const, priority: 0.8 },
-    { loc: absoluteUrl(baremPagePath(exam)), changefreq: "yearly" as const, priority: 0.7 },
-  ]);
+  return exams.flatMap((exam) => {
+    // External platform problems (e.g. Kilonova, CyberEDU) are discovered from
+    // their competition hubs; keep the sitemap focused on hosted PDF documents.
+    if (exam.platform) return [];
+    const entries: SitemapEntry[] = [
+      { loc: absoluteUrl(examPagePath(exam)), changefreq: "yearly" as const, priority: 0.8 },
+    ];
+    if (hasDistinctBaremPage(exam)) {
+      entries.push({ loc: absoluteUrl(baremPagePath(exam)), changefreq: "yearly" as const, priority: 0.7 });
+    }
+    return entries;
+  });
 }
 
 function coreEntries(): SitemapEntry[] {

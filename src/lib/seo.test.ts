@@ -4,6 +4,7 @@ import {
   bacExamTitle,
   createPageMetadata,
   currentBacYear,
+  hasDistinctBaremPage,
   siteUrl,
   subjectSeo,
 } from "@/lib/seo";
@@ -32,9 +33,32 @@ describe("SEO URL generation", () => {
     expect(subjects.every((subject) => subject.title.startsWith("Bac "))).toBe(true);
     expect(subjects.every((subject) => subject.title.endsWith(": subiecte și bareme"))).toBe(true);
     expect(subjects.every((subject) => !subject.title.includes(String(currentBacYear)))).toBe(true);
-    expect(new Set(subjects.map((subject) => subject.description)).size).toBe(1);
+    expect(new Set(subjects.map((subject) => subject.description)).size).toBe(subjects.length);
+    expect(subjects.every((subject) => subject.description.includes(subject.name))).toBe(true);
     expect(subjects.every((subject) => subject.description.length <= 160)).toBe(true);
     expect(subjectSeo.logica.shortName).toBe("Logică");
+  });
+
+  it("identifies exams that have a distinct barem document", () => {
+    expect(
+      hasDistinctBaremPage({
+        examPdfPath: "/subiect.pdf",
+        baremPdfPath: "/barem.pdf",
+      }),
+    ).toBe(true);
+    expect(
+      hasDistinctBaremPage({
+        examPdfPath: "/combined.pdf",
+        baremPdfPath: "/combined.pdf",
+      }),
+    ).toBe(false);
+    expect(
+      hasDistinctBaremPage({
+        examPdfPath: "/subiect.pdf",
+        baremPdfPath: "/barem.pdf",
+        platform: { provider: "kilonova", url: "https://kilonova.ro/problems/1" },
+      }),
+    ).toBe(false);
   });
 
   it("keeps Bac result titles concise and translates internal profile names", () => {

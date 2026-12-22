@@ -10,7 +10,7 @@ export function gradeLabel(grade: string | number) {
 }
 
 export function olympiadGradeNumber(exam: Exam) {
-  return exam.profile.match(/clasa a (\d+)-a/i)?.[1];
+  return exam.profile?.match(/clasa a (\d+)-a/i)?.[1];
 }
 
 // These pairs have identical catalog labels and no published variant number.
@@ -49,7 +49,7 @@ export function sessionName(exam: Exam) {
     if (record) return `Sesiunea specială · Arhiva nr. ${record}`;
     return "Sesiunea specială";
   }
-  return exam.sessionLabel.replace("nationala", "națională").replace(/^Rezerva/, "Rezervă");
+  return (exam.sessionLabel ?? "").replace("nationala", "națională").replace(/^Rezerva/, "Rezervă");
 }
 
 export function formatExamWorkspaceHeading(exam: Exam) {

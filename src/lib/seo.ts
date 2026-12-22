@@ -4,13 +4,14 @@ import type { Exam } from "@/lib/schemas";
 export const siteUrl = "https://www.iabacu.ro";
 export const siteName = "iabacu";
 export const currentBacYear = 2027;
-export const siteContentUpdatedAt = "2026-11-15";
+export const siteContentUpdatedAt = "2026-12-22";
 export const defaultTitle = "iabacu – Subiecte și bareme de bacalaureat";
 export const defaultDescription =
   "iabacu este arhiva de subiecte și bareme de bacalaureat, organizate simplu pe materii și ani. Lucrează direct pe PDF și verifică-ți rezolvarea.";
 export const ogImagePath = "/opengraph-image";
-const subjectPageDescription =
-  "Subiecte și bareme de bacalaureat, de la modele și simulări la sesiunile oficiale. Organizate pe ani și variante.";
+function subjectPageDescription(subjectName: string): string {
+  return `Subiecte și bareme de bacalaureat la ${subjectName}, de la modele și simulări la sesiunile oficiale. Organizate pe ani și variante.`;
+}
 
 function subjectPageTitle(subjectName: string): string {
   return `Bac ${subjectName}: subiecte și bareme`;
@@ -44,7 +45,7 @@ export const subjectSeo: Record<
     shortName: "Română",
     path: "/romana",
     title: subjectPageTitle("Română"),
-    description: subjectPageDescription,
+    description: subjectPageDescription("Limba și literatura română"),
     keywords: [
       "subiecte bac romana",
       "barem bac romana",
@@ -56,7 +57,7 @@ export const subjectSeo: Record<
     shortName: "Matematică",
     path: "/matematica",
     title: subjectPageTitle("Matematică"),
-    description: subjectPageDescription,
+    description: subjectPageDescription("Matematică"),
     keywords: [
       "subiecte bac matematica",
       "barem bac matematica",
@@ -68,7 +69,7 @@ export const subjectSeo: Record<
     shortName: "Fizică",
     path: "/fizica",
     title: subjectPageTitle("Fizică"),
-    description: subjectPageDescription,
+    description: subjectPageDescription("Fizică"),
     keywords: ["subiecte bac fizica", "barem bac fizica", "fizica bac"],
   },
   informatica: {
@@ -76,7 +77,7 @@ export const subjectSeo: Record<
     shortName: "Informatică",
     path: "/informatica",
     title: subjectPageTitle("Informatică"),
-    description: subjectPageDescription,
+    description: subjectPageDescription("Informatică"),
     keywords: [
       "subiecte bac informatica",
       "barem bac informatica",
@@ -100,7 +101,7 @@ function seoSubject(name: string, slug: string, titleName = name) {
     shortName: titleName,
     path: `/${slug}`,
     title: subjectPageTitle(titleName),
-    description: subjectPageDescription,
+    description: subjectPageDescription(name),
     keywords: [`subiecte bac ${slug}`, `barem bac ${slug}`],
   };
 }
@@ -158,6 +159,12 @@ export function examPagePath(exam: Exam): string {
 
 export function baremPagePath(exam: Exam): string {
   return `/exam/${exam.id}/barem`;
+}
+
+export function hasDistinctBaremPage(
+  exam: Pick<Exam, "platform" | "examPdfPath" | "baremPdfPath">,
+): boolean {
+  return !exam.platform && Boolean(exam.baremPdfPath) && exam.baremPdfPath !== exam.examPdfPath;
 }
 
 export function examDescription(exam: Exam): string {

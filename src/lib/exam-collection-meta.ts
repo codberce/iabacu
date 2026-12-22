@@ -11,6 +11,7 @@ import {
   baremPagePath,
   createPageMetadata,
   examPagePath,
+  hasDistinctBaremPage,
   siteName,
   siteUrl,
   subjectSeo,
@@ -76,6 +77,9 @@ export function resolveExamCollectionMeta(exam: Exam, kind: "subject" | "barem" 
   const metadata = createPageMetadata({ title, description, path, keywords });
   // The site-wide defaults include Bac-specific keywords.
   if (category !== "bac") metadata.keywords = [siteName, ...keywords];
+  if (isBarem && !hasDistinctBaremPage(exam)) {
+    metadata.robots = { index: false, follow: true };
+  }
 
   const breadcrumbs = [
     { name: "Acasă", href: "/" },
@@ -128,5 +132,15 @@ export function resolveExamCollectionMeta(exam: Exam, kind: "subject" | "barem" 
     ] as const,
   };
 
-  return { category, collectionName, collectionPath, yearHubPath, breadcrumbs, metadata, jsonLd };
+  return {
+    category,
+    collectionName,
+    collectionPath,
+    yearHubPath,
+    title,
+    description,
+    breadcrumbs,
+    metadata,
+    jsonLd,
+  };
 }

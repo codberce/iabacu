@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { exams } from "@/lib/exams";
 import { getOlympiadSubject } from "@/lib/olympiad-subjects";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, hasDistinctBaremPage } from "@/lib/seo";
 import { resolveExamCollectionMeta } from "./exam-collection-meta";
 
 describe("exam collection parity", () => {
@@ -38,6 +38,11 @@ describe("exam collection parity", () => {
         if (competition) assert.equal(meta.collectionName, competition.olympiadName, exam.id);
         if (category !== "bac") {
           assert.doesNotMatch(JSON.stringify(meta.metadata.keywords), /(?<!\p{L})bac(alaureat)?(?!\p{L})/iu, exam.id);
+        }
+        if (meta === barem && !hasDistinctBaremPage(exam)) {
+          assert.deepEqual(meta.metadata.robots, { index: false, follow: true }, exam.id);
+        } else {
+          assert.equal(meta.metadata.robots, undefined, exam.id);
         }
         if (competition?.mode === "platform") {
           assert.ok(meta.metadata.description?.includes(competition.platformName), exam.id);
