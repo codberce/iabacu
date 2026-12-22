@@ -220,35 +220,6 @@ async function check(mobile) {
   await page.waitForURL(/\/exam\/olimpiada-10-locala-2026-iasi/);
   assert.deepEqual(errors, []);
   await ctx.close();
-
-  // Save in an isolated profile. No prior request for the paired route.
-  const cold = await browser.newContext({ baseURL, viewport: size, isMobile: mobile, hasTouch: mobile });
-  cold.setDefaultTimeout(20000);
-  cold.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  cold.on("page", (tab) => tab.on("pageerror", (error) => errors.push(error.message)));
-  const save = await cold.newPage();
-  await save.goto(model);
-  await save.getByText("Salvează offline", { exact: true }).click();
-  await save.getByText("Salvat offline · Șterge", { exact: true }).waitFor();
-  await save.close();
-  await cold.setOffline(true);
-  for (const suffix of ["/barem", ""]) {
-    const tab = await cold.newPage();
-    await tab.goto(model + suffix, { waitUntil: "domcontentloaded" });
-    await tab.locator("canvas").first().waitFor();
-    assert.match(await tab.getByRole("status").innerText(), suffix ? /^Barem/ : /^Subiect/);
-    await tab.waitForFunction(() => {
-      const canvas = document.querySelector("canvas");
-      return canvas?.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data
-        .some((value, i, data) => i % 4 === 0 && value < 100 && data[i + 3] > 0);
-    });
-    await shot(tab, suffix ? "offline-barem" : "offline");
-    await tab.close();
-  }
-  await cold.close();
-  assert.deepEqual(errors, []);
   console.log(`Passed browser checks at ${size.width}×${size.height}`);
 }
 

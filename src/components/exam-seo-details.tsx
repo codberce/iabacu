@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Download, ExternalLink } from "lucide-react";
-import { OfflinePackControl } from "@/components/offline-pack-control";
 import { SubjectToolsPanel } from "@/components/subject-tools-panel";
 import { getCnpeeEvidenceForExam } from "@/lib/cnpee-evidence";
 import { getExamVariants } from "@/lib/exam-variants";
@@ -56,7 +55,6 @@ export function ExamSeoDetails({
                   {exam.sourceKind === "ministry" ? "Sursă oficială" : "Sursa documentului"}
                 </a>
               ) : null}
-              <OfflinePackControl exam={exam} />
             </div>
 
             {isSubject ? <SubjectToolsPanel exam={exam} /> : null}

@@ -50,7 +50,7 @@ let previousFingerprint = "";
 try {
   previousFingerprint = (await readFile(fingerprintPath, "utf8")).trim();
   await stat(buildIdPath);
-  await stat(path.join(root, "public", "pdfjs", "assets.json"));
+  await stat(path.join(root, "public", "pdfjs", "standard_fonts"));
 } catch {
   previousFingerprint = "";
 }
