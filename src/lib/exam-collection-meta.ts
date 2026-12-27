@@ -78,7 +78,10 @@ export function resolveExamCollectionMeta(exam: Exam, kind: "subject" | "barem" 
   // The site-wide defaults include Bac-specific keywords.
   if (category !== "bac") metadata.keywords = [siteName, ...keywords];
   if (isBarem && !hasDistinctBaremPage(exam)) {
-    metadata.robots = { index: false, follow: true };
+    // The alternate workspace shows the same document (or platform task).
+    // Keep it usable for students, but consolidate indexing signals with the
+    // main exam rather than excluding the duplicate via noindex.
+    metadata.alternates = { canonical: examPagePath(exam) };
   }
 
   const breadcrumbs = [

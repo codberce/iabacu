@@ -18,6 +18,29 @@ for (const suffix of ["", "/barem"]) {
   await document.body?.cancel();
 }
 
+// Distinct documents remain independently indexable. A combined PDF or
+// platform task has two usable workspaces but only one preferred search URL.
+const canonicalHost = "https://www.iabacu.ro";
+const combined = "/exam/olimpiada-12-locala-2013-vaslui-clasa-12-clasa-a-xii-a-6b0890fc";
+const platform = "/exam/olimpiada-informatica-judeteana-2004-11-54";
+for (const [path, canonical] of [
+  [exam, exam],
+  [exam + "/barem", exam + "/barem"],
+  [combined, combined],
+  [combined + "/barem", combined],
+  [platform + "/barem", platform],
+]) {
+  const page = await request(path, { headers: { "User-Agent": "Googlebot" } });
+  assert.equal(page.status, 200, path);
+  assert.doesNotMatch(page.headers.get("x-robots-tag") ?? "", /\bnoindex\b/i, path);
+  const html = await page.text();
+  const robots = [...html.matchAll(/<meta\b[^>]*name="(?:robots|googlebot)"[^>]*>/gi)].map(([tag]) => tag);
+  assert.ok(robots.some((tag) => /content="index, follow/.test(tag)), path);
+  assert.ok(robots.every((tag) => !/\bnoindex\b/i.test(tag)), path);
+  const canonicals = [...html.matchAll(/<link\b[^>]*rel="canonical"[^>]*href="([^"]*)"[^>]*>/gi)].map((match) => match[1]);
+  assert.deepEqual(canonicals, [canonicalHost + canonical], path);
+}
+
 const oldPath = `${exam}/barem?from=%2Flogica&learningWorkspace=private-id`;
 const legacy = await request(oldPath);
 assert.equal(legacy.status, 307);
